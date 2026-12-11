@@ -12,45 +12,37 @@
 
 <body>
 
-    <main class="game-container">
+    <!-- Page counter -->
+    <div id="pages">Pages: 0/3</div>
 
-        <h1>THE WHISPERING HALL</h1>
-        <p class="subtitle">Something is watching you...</p>
+    <!-- Game canvas -->
+    <canvas id="gameCanvas" width="800" height="520"></canvas>
 
-        <div class="game-area">
+    <!-- Main menu -->
+    <div id="menu">
+        <div class="menu-content">
 
-            <canvas id="gameCanvas"
-                    width="800"
-                    height="520">
-            </canvas>
+            <p class="subtitle">A DARKNESS IS WAITING</p>
 
-            <div id="menu">
+            <h1 id="menuTitle">THE WHISPERING HALL</h1>
 
-                <h2 id="menuTitle">The Whispering Hall</h2>
+            <p id="menuText">
+                Find the lost pages.
+                Something is watching you...
+            </p>
 
-                <p id="menuText">
-                    Find the three missing pages.
-                    Then escape from the hall.
-                </p>
+            <button id="startButton">
+                ENTER THE HOUSE
+            </button>
 
-                <button id="startButton">
-                    ENTER THE HALL
-                </button>
-
-            </div>
-
-        </div>
-
-        <div class="information">
-
-            <span>WASD / ARROWS : MOVE</span>
-
-            <span id="pages">Pages: 0 / 3</span>
+            <p class="controls">
+                WASD / ARROW KEYS TO MOVE
+            </p>
 
         </div>
+    </div>
 
-    </main>
-
+    <!-- Game script -->
     <script src="game.js"></script>
 
 </body>
