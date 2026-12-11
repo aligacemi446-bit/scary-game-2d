@@ -1,9 +1,4 @@
 
-// ==========================================
-// THE WHISPERING HALL
-// Complete game.js
-// ==========================================
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -45,7 +40,7 @@ const COLS = 20;
 const ROWS = 13;
 
 // ==========================================
-// IMAGES
+// SPRITES
 // ==========================================
 
 const playerSprite = new Image();
@@ -62,46 +57,44 @@ let monsterFrameHeight = 0;
 let playerFrameBounds = [];
 let monsterFrameBounds = [];
 
-function getFrameBounds(image, frameWidth, frameHeight) {
-  const result = [];
+function getFrameBounds(image, fw, fh) {
+  const bounds = [];
 
   try {
     const temp = document.createElement("canvas");
-    temp.width = frameWidth;
-    temp.height = frameHeight;
+    temp.width = fw;
+    temp.height = fh;
 
-    const tempCtx = temp.getContext("2d", {
+    const tctx = temp.getContext("2d", {
       willReadFrequently: true
     });
 
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 4; col++) {
-        tempCtx.clearRect(0, 0, frameWidth, frameHeight);
+        tctx.clearRect(0, 0, fw, fh);
 
-        tempCtx.drawImage(
+        tctx.drawImage(
           image,
-          col * frameWidth,
-          row * frameHeight,
-          frameWidth,
-          frameHeight,
+          col * fw,
+          row * fh,
+          fw,
+          fh,
           0,
           0,
-          frameWidth,
-          frameHeight
+          fw,
+          fh
         );
 
-        const pixels = tempCtx.getImageData(
-          0, 0, frameWidth, frameHeight
-        ).data;
+        const data = tctx.getImageData(0, 0, fw, fh).data;
 
-        let minX = frameWidth;
-        let minY = frameHeight;
+        let minX = fw;
+        let minY = fh;
         let maxX = -1;
         let maxY = -1;
 
-        for (let y = 0; y < frameHeight; y++) {
-          for (let x = 0; x < frameWidth; x++) {
-            const alpha = pixels[(y * frameWidth + x) * 4 + 3];
+        for (let y = 0; y < fh; y++) {
+          for (let x = 0; x < fw; x++) {
+            const alpha = data[(y * fw + x) * 4 + 3];
 
             if (alpha > 20) {
               minX = Math.min(minX, x);
@@ -113,14 +106,9 @@ function getFrameBounds(image, frameWidth, frameHeight) {
         }
 
         if (maxX < 0) {
-          result.push({
-            x: 0,
-            y: 0,
-            w: frameWidth,
-            h: frameHeight
-          });
+          bounds.push({ x: 0, y: 0, w: fw, h: fh });
         } else {
-          result.push({
+          bounds.push({
             x: minX,
             y: minY,
             w: maxX - minX + 1,
@@ -130,23 +118,18 @@ function getFrameBounds(image, frameWidth, frameHeight) {
       }
     }
   } catch (error) {
-    console.warn("Could not inspect sprite frames:", error);
+    console.warn("Sprite frame inspection failed:", error);
 
     for (let i = 0; i < 16; i++) {
-      result.push({
-        x: 0,
-        y: 0,
-        w: frameWidth,
-        h: frameHeight
-      });
+      bounds.push({ x: 0, y: 0, w: fw, h: fh });
     }
   }
 
-  return result;
+  return bounds;
 }
 
 function preparePlayerSprite() {
-  if (!playerSprite.complete || !playerSprite.naturalWidth) return;
+  if (!playerSprite.naturalWidth) return;
 
   playerFrameWidth = playerSprite.naturalWidth / 4;
   playerFrameHeight = playerSprite.naturalHeight / 4;
@@ -159,7 +142,7 @@ function preparePlayerSprite() {
 }
 
 function prepareMonsterSprite() {
-  if (!monsterSprite.complete || !monsterSprite.naturalWidth) return;
+  if (!monsterSprite.naturalWidth) return;
 
   monsterFrameWidth = monsterSprite.naturalWidth / 4;
   monsterFrameHeight = monsterSprite.naturalHeight / 4;
@@ -201,8 +184,8 @@ const playerDirections = {
 // ==========================================
 
 const monster = {
-  x: 17 * TILE + TILE / 2,
-  y: 11 * TILE + TILE / 2,
+  x: 17 * TILE + 20,
+  y: 11 * TILE + 20,
   speed: 47,
   direction: "down",
   frame: 0,
@@ -239,9 +222,6 @@ let animationTime = 0;
 // DECORATIONS
 // ==========================================
 
-// All these positions are decorative only.
-// They do not block the player.
-
 const candles = [
   { x: 3, y: 1, phase: 0.2 },
   { x: 12, y: 1, phase: 1.3 },
@@ -275,15 +255,12 @@ const cobwebs = [
 
 const keys = {};
 
-window.addEventListener("keydown", (event) => {
+window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
 
   if ([
-    "arrowup",
-    "arrowdown",
-    "arrowleft",
-    "arrowright",
-    " "
+    "arrowup", "arrowdown",
+    "arrowleft", "arrowright", " "
   ].includes(key)) {
     event.preventDefault();
   }
@@ -291,18 +268,16 @@ window.addEventListener("keydown", (event) => {
   keys[key] = true;
 });
 
-window.addEventListener("keyup", (event) => {
+window.addEventListener("keyup", event => {
   keys[event.key.toLowerCase()] = false;
 });
 
 window.addEventListener("blur", () => {
-  for (const key in keys) {
-    keys[key] = false;
-  }
+  for (const key in keys) keys[key] = false;
 });
 
 // ==========================================
-// MAP COLLISION
+// COLLISION
 // ==========================================
 
 function isWallAtPixel(x, y) {
@@ -335,39 +310,38 @@ function updatePlayer(dt) {
   let dx = 0;
   let dy = 0;
 
-  if (keys["arrowup"] || keys["w"]) dy -= 1;
-  if (keys["arrowdown"] || keys["s"]) dy += 1;
-  if (keys["arrowleft"] || keys["a"]) dx -= 1;
-  if (keys["arrowright"] || keys["d"]) dx += 1;
+  if (keys["arrowup"] || keys["w"]) dy--;
+  if (keys["arrowdown"] || keys["s"]) dy++;
+  if (keys["arrowleft"] || keys["a"]) dx--;
+  if (keys["arrowright"] || keys["d"]) dx++;
 
   player.moving = dx !== 0 || dy !== 0;
 
   if (!player.moving) {
     player.frame = 0;
+    player.animationTimer = 0;
     return;
   }
 
   const length = Math.hypot(dx, dy);
-
   dx /= length;
   dy /= length;
 
-  // Select facing direction based on the dominant movement axis.
   if (Math.abs(dx) > Math.abs(dy)) {
     player.direction = dx < 0 ? "left" : "right";
   } else {
     player.direction = dy < 0 ? "up" : "down";
   }
 
-  const moveX = dx * player.speed * dt;
-  const moveY = dy * player.speed * dt;
+  const mx = dx * player.speed * dt;
+  const my = dy * player.speed * dt;
 
-  if (canMoveTo(player.x + moveX, player.y)) {
-    player.x += moveX;
+  if (canMoveTo(player.x + mx, player.y)) {
+    player.x += mx;
   }
 
-  if (canMoveTo(player.x, player.y + moveY)) {
-    player.y += moveY;
+  if (canMoveTo(player.x, player.y + my)) {
+    player.y += my;
   }
 
   player.animationTimer += dt;
@@ -383,58 +357,39 @@ function updatePlayer(dt) {
 // ==========================================
 
 function drawAlignedSprite(
-  image,
-  frameWidth,
-  frameHeight,
-  bounds,
-  directionRow,
-  frame,
-  x,
-  y,
-  drawWidth,
-  drawHeight
+  image, fw, fh, bounds,
+  directionRow, frame, x, y, width, height
 ) {
   if (!image.complete || !image.naturalWidth) return;
 
   const index = directionRow * 4 + frame;
+
   const b = bounds[index] || {
-    x: 0,
-    y: 0,
-    w: frameWidth,
-    h: frameHeight
+    x: 0, y: 0, w: fw, h: fh
   };
 
-  // Use a common target size and a stable bottom-center anchor.
-  // This reduces visual drifting between animation frames.
-  let maxW = frameWidth;
-  let maxH = frameHeight;
+  let maxW = fw;
+  let maxH = fh;
 
   if (bounds.length) {
-    maxW = Math.max(...bounds.map(item => item.w));
-    maxH = Math.max(...bounds.map(item => item.h));
+    maxW = Math.max(...bounds.map(v => v.w));
+    maxH = Math.max(...bounds.map(v => v.h));
   }
 
-  const scale = Math.min(
-    drawWidth / maxW,
-    drawHeight / maxH
-  );
-
-  const finalW = b.w * scale;
-  const finalH = b.h * scale;
-
-  const dx = x - finalW / 2;
-  const dy = y - finalH;
+  const scale = Math.min(width / maxW, height / maxH);
+  const dw = b.w * scale;
+  const dh = b.h * scale;
 
   ctx.drawImage(
     image,
-    (index % 4) * frameWidth + b.x,
-    Math.floor(index / 4) * frameHeight + b.y,
+    (index % 4) * fw + b.x,
+    Math.floor(index / 4) * fh + b.y,
     b.w,
     b.h,
-    dx,
-    dy,
-    finalW,
-    finalH
+    x - dw / 2,
+    y - dh,
+    dw,
+    dh
   );
 }
 
@@ -453,7 +408,7 @@ function drawPlayer() {
       43
     );
   } else {
-    ctx.fillStyle = "#e2ded4";
+    ctx.fillStyle = "#ded8ca";
     ctx.beginPath();
     ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
     ctx.fill();
@@ -483,7 +438,7 @@ function drawMonster() {
 }
 
 // ==========================================
-// MAP DRAWING
+// MAP
 // ==========================================
 
 function drawFloor(x, y) {
@@ -491,21 +446,16 @@ function drawFloor(x, y) {
   ctx.fillRect(x, y, TILE, TILE);
 
   ctx.strokeStyle = "rgba(0,0,0,0.17)";
-  ctx.lineWidth = 1;
   ctx.strokeRect(x, y, TILE, TILE);
 
-  // Small floor details
   ctx.fillStyle = "rgba(0,0,0,0.12)";
   ctx.fillRect(x + 7, y + 8, 2, 2);
   ctx.fillRect(x + 29, y + 27, 3, 2);
 
-  // Occasional floor cracks
   const seed = Math.floor(x * 7 + y * 13);
 
   if (seed % 9 === 0) {
     ctx.strokeStyle = "rgba(9,8,8,0.45)";
-    ctx.lineWidth = 1;
-
     ctx.beginPath();
     ctx.moveTo(x + 8, y + 15);
     ctx.lineTo(x + 15, y + 21);
@@ -527,7 +477,6 @@ function drawWall(x, y) {
   ctx.strokeStyle = "rgba(0,0,0,0.5)";
   ctx.strokeRect(x, y, TILE, TILE);
 
-  // Wall scratches
   if ((x + y) % 5 === 0) {
     ctx.strokeStyle = "rgba(8,7,7,0.4)";
     ctx.beginPath();
@@ -562,7 +511,6 @@ function drawFurniture(item) {
   const y = item.y * TILE;
 
   if (item.type === "table") {
-    // Old wooden table
     ctx.fillStyle = "#100d0b";
     ctx.fillRect(x + 7, y + 19, 27, 14);
 
@@ -576,16 +524,11 @@ function drawFurniture(item) {
     ctx.fillRect(x + 9, y + 32, 4, 6);
     ctx.fillRect(x + 28, y + 32, 4, 6);
 
-    // Old book on table
     ctx.fillStyle = "#672b28";
     ctx.fillRect(x + 17, y + 9, 10, 6);
-
-    ctx.strokeStyle = "#b18b57";
-    ctx.strokeRect(x + 17, y + 9, 10, 6);
   }
 
   if (item.type === "shelf") {
-    // Old bookshelf
     ctx.fillStyle = "#100c0a";
     ctx.fillRect(x + 5, y + 5, 30, 32);
 
@@ -596,16 +539,13 @@ function drawFurniture(item) {
     ctx.fillRect(x + 8, y + 15, 24, 3);
     ctx.fillRect(x + 8, y + 25, 24, 3);
 
-    const bookColors = [
-      "#71332b",
-      "#88704b",
-      "#394d40",
-      "#46364e",
-      "#76513b"
+    const colors = [
+      "#71332b", "#88704b", "#394d40",
+      "#46364e", "#76513b"
     ];
 
     for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = bookColors[i];
+      ctx.fillStyle = colors[i];
       ctx.fillRect(x + 9 + i * 4, y + 8, 3, 7);
       ctx.fillRect(x + 9 + i * 4, y + 18, 3, 6);
     }
@@ -630,16 +570,12 @@ function drawCobweb(web) {
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.lineTo(x + 24, y + 24);
-
   ctx.moveTo(x + 40, y);
   ctx.lineTo(x + 16, y + 24);
-
   ctx.moveTo(x, y + 12);
   ctx.lineTo(x + 25, y + 12);
-
   ctx.moveTo(x + 12, y);
   ctx.lineTo(x + 12, y + 25);
-
   ctx.stroke();
 
   ctx.beginPath();
@@ -668,51 +604,39 @@ function drawCandle(candle) {
   const flicker = Math.sin(animationTime * 9 + candle.phase);
   const flameHeight = 7 + flicker * 1.5;
 
-  // Wall holder
   ctx.fillStyle = "#29201a";
   ctx.fillRect(pos.x - 5, pos.y + 5, 10, 5);
 
   ctx.fillStyle = "#8a673e";
   ctx.fillRect(pos.x - 4, pos.y + 3, 8, 3);
 
-  // Candle body
   ctx.fillStyle = "#c5b99a";
   ctx.fillRect(pos.x - 3, pos.y - 4, 6, 10);
 
   ctx.fillStyle = "#e1d2ad";
   ctx.fillRect(pos.x - 2, pos.y - 4, 2, 8);
 
-  // Wick
   ctx.strokeStyle = "#21150f";
   ctx.beginPath();
   ctx.moveTo(pos.x, pos.y - 4);
   ctx.lineTo(pos.x, pos.y - 7);
   ctx.stroke();
 
-  // Flame
   ctx.fillStyle = "#d66a22";
   ctx.beginPath();
   ctx.ellipse(
-    pos.x,
-    pos.y - 9,
-    3,
-    flameHeight / 2,
+    pos.x, pos.y - 9,
+    3, flameHeight / 2,
     flicker * 0.1,
-    0,
-    Math.PI * 2
+    0, Math.PI * 2
   );
   ctx.fill();
 
   ctx.fillStyle = "#ffe6a0";
   ctx.beginPath();
   ctx.ellipse(
-    pos.x,
-    pos.y - 9,
-    1.4,
-    3,
-    0,
-    0,
-    Math.PI * 2
+    pos.x, pos.y - 9,
+    1.4, 3, 0, 0, Math.PI * 2
   );
   ctx.fill();
 }
@@ -728,7 +652,6 @@ function drawAllCandles() {
 function drawExit() {
   const x = 18 * TILE;
   const y = 9 * TILE;
-
   const unlocked = collectedPages >= 3;
 
   ctx.fillStyle = unlocked ? "#28452d" : "#291b1a";
@@ -762,7 +685,6 @@ function drawPages() {
 
     const x = page.x * TILE + TILE / 2;
     const y = page.y * TILE + TILE / 2;
-
     const wave = Math.sin(animationTime * 3 + page.x) * 2;
 
     ctx.save();
@@ -781,8 +703,6 @@ function drawPages() {
     ctx.strokeRect(-7, -9, 14, 18);
 
     ctx.strokeStyle = "#75674c";
-    ctx.lineWidth = 1;
-
     ctx.beginPath();
     ctx.moveTo(-4, -4);
     ctx.lineTo(4, -4);
@@ -796,10 +716,6 @@ function drawPages() {
   });
 }
 
-// ==========================================
-// COLLECT PAGES
-// ==========================================
-
 function checkPages() {
   pages.forEach(page => {
     if (page.found) return;
@@ -807,18 +723,12 @@ function checkPages() {
     const px = page.x * TILE + TILE / 2;
     const py = page.y * TILE + TILE / 2;
 
-    const distance = Math.hypot(
-      player.x - px,
-      player.y - py
-    );
-
-    if (distance < 23) {
+    if (Math.hypot(player.x - px, player.y - py) < 23) {
       page.found = true;
       collectedPages++;
 
       if (pagesLabel) {
-        pagesLabel.textContent =
-          `Pages: ${collectedPages}/3`;
+        pagesLabel.textContent = `Pages: ${collectedPages}/3`;
       }
 
       if (statusLabel) {
@@ -828,7 +738,6 @@ function checkPages() {
             : "You found a page...";
       }
 
-      // The monster awakens after the first page.
       if (collectedPages === 1) {
         monster.active = true;
       }
@@ -837,7 +746,7 @@ function checkPages() {
 }
 
 // ==========================================
-// PATHFINDING - BFS
+// PATHFINDING
 // ==========================================
 
 function findPath(startX, startY, targetX, targetY) {
@@ -860,10 +769,8 @@ function findPath(startX, startY, targetX, targetY) {
   visited.add(key(start.x, start.y));
 
   const directions = [
-    [0, -1],
-    [0, 1],
-    [-1, 0],
-    [1, 0]
+    [0, -1], [0, 1],
+    [-1, 0], [1, 0]
   ];
 
   while (queue.length > 0) {
@@ -882,7 +789,6 @@ function findPath(startX, startY, targetX, targetY) {
         });
 
         currentKey = previous.get(currentKey);
-
         if (!currentKey) break;
       }
 
@@ -897,9 +803,7 @@ function findPath(startX, startY, targetX, targetY) {
         nx < 0 || nx >= COLS ||
         ny < 0 || ny >= ROWS ||
         map[ny][nx] === "#"
-      ) {
-        continue;
-      }
+      ) continue;
 
       const nextKey = key(nx, ny);
 
@@ -907,7 +811,6 @@ function findPath(startX, startY, targetX, targetY) {
 
       visited.add(nextKey);
       previous.set(nextKey, key(current.x, current.y));
-
       queue.push({ x: nx, y: ny });
     }
   }
@@ -916,7 +819,7 @@ function findPath(startX, startY, targetX, targetY) {
 }
 
 // ==========================================
-// MONSTER UPDATE
+// MONSTER
 // ==========================================
 
 function updateMonster(dt) {
@@ -926,10 +829,8 @@ function updateMonster(dt) {
 
   if (monster.pathTimer <= 0) {
     monster.path = findPath(
-      monster.x,
-      monster.y,
-      player.x,
-      player.y
+      monster.x, monster.y,
+      player.x, player.y
     );
 
     monster.pathTimer = 0.35;
@@ -938,10 +839,8 @@ function updateMonster(dt) {
   if (monster.path.length === 0) return;
 
   const target = monster.path[0];
-
   const dx = target.x - monster.x;
   const dy = target.y - monster.y;
-
   const distance = Math.hypot(dx, dy);
 
   if (distance < 5) {
@@ -968,12 +867,10 @@ function updateMonster(dt) {
     monster.frame = (monster.frame + 1) % 4;
   }
 
-  const playerDistance = Math.hypot(
+  if (Math.hypot(
     player.x - monster.x,
     player.y - monster.y
-  );
-
-  if (playerDistance < 27) {
+  ) < 27) {
     endGame(false);
   }
 }
@@ -982,62 +879,62 @@ function updateMonster(dt) {
 // LIGHTING
 // ==========================================
 
+function eraseLight(x, y, radius, strength = 1) {
+  const gradient = ctx.createRadialGradient(
+    x, y, 3,
+    x, y, radius
+  );
+
+  gradient.addColorStop(0, `rgba(0,0,0,${strength})`);
+  gradient.addColorStop(0.5, `rgba(0,0,0,${strength * 0.85})`);
+  gradient.addColorStop(0.8, `rgba(0,0,0,${strength * 0.35})`);
+  gradient.addColorStop(1, "rgba(0,0,0,0)");
+
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawDarkness() {
   ctx.save();
 
-  // Dark overlay
-  ctx.fillStyle = "rgba(0,0,0,0.91)";
+  // Draw a dark layer over the entire game world.
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "rgba(0,0,0,0.94)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // Remove darkness around light sources.
+  // Erase the darkness around the player and candles.
   ctx.globalCompositeOperation = "destination-out";
 
-  // Player flashlight
-  const playerLight = monster.active ? 105 : 135;
+  const playerRadius = monster.active ? 125 : 165;
 
-  const playerGradient = ctx.createRadialGradient(
-    player.x, player.y, 10,
-    player.x, player.y, playerLight
+  eraseLight(
+    player.x,
+    player.y,
+    playerRadius,
+    1
   );
 
-  playerGradient.addColorStop(0, "rgba(0,0,0,0.98)");
-  playerGradient.addColorStop(0.65, "rgba(0,0,0,0.75)");
-  playerGradient.addColorStop(1, "rgba(0,0,0,0)");
-
-  ctx.fillStyle = playerGradient;
-  ctx.beginPath();
-  ctx.arc(player.x, player.y, playerLight, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Candle lights
   candles.forEach(candle => {
     const pos = candlePosition(candle);
+    const flicker = Math.sin(
+      animationTime * 8 + candle.phase
+    ) * 5;
 
-    const flicker =
-      Math.sin(animationTime * 8 + candle.phase) * 5;
-
-    const radius = 55 + flicker;
-
-    const gradient = ctx.createRadialGradient(
-      pos.x, pos.y - 8, 2,
-      pos.x, pos.y - 8, radius
+    eraseLight(
+      pos.x,
+      pos.y - 8,
+      48 + flicker,
+      0.85
     );
-
-    gradient.addColorStop(0, "rgba(0,0,0,0.85)");
-    gradient.addColorStop(0.5, "rgba(0,0,0,0.45)");
-    gradient.addColorStop(1, "rgba(0,0,0,0)");
-
-    ctx.fillStyle = gradient;
-    ctx.beginPath();
-    ctx.arc(pos.x, pos.y - 8, radius, 0, Math.PI * 2);
-    ctx.fill();
   });
 
   ctx.restore();
 }
 
 // ==========================================
-// RED WARNING GLOW
+// RED MONSTER WARNING
 // ==========================================
 
 function drawMonsterWarning() {
@@ -1051,37 +948,20 @@ function drawMonsterWarning() {
   if (distance > 220) return;
 
   const intensity = Math.max(0, 1 - distance / 220);
-  const pulse = 0.04 + Math.sin(animationTime * 5) * 0.025;
+  const pulse = 0.035 + Math.sin(animationTime * 5) * 0.02;
 
-  ctx.fillStyle =
-    `rgba(115, 0, 0, ${intensity * pulse})`;
-
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-  const gradient = ctx.createRadialGradient(
-    player.x, player.y, 100,
-    player.x, player.y, 370
-  );
-
-  gradient.addColorStop(0, "rgba(120,0,0,0)");
-  gradient.addColorStop(1, `rgba(130,0,0,${intensity * 0.2})`);
-
-  ctx.fillStyle = gradient;
+  ctx.fillStyle = `rgba(115,0,0,${intensity * pulse})`;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
 // ==========================================
-// AMBIENT EFFECTS
+// VIGNETTE
 // ==========================================
 
 function drawVignette() {
   const gradient = ctx.createRadialGradient(
-    WIDTH / 2,
-    HEIGHT / 2,
-    120,
-    WIDTH / 2,
-    HEIGHT / 2,
-    490
+    WIDTH / 2, HEIGHT / 2, 120,
+    WIDTH / 2, HEIGHT / 2, 490
   );
 
   gradient.addColorStop(0, "rgba(0,0,0,0)");
@@ -1101,9 +981,7 @@ function endGame(won) {
   gameEnded = true;
   gameRunning = false;
 
-  if (menu) {
-    menu.classList.remove("hidden");
-  }
+  if (menu) menu.classList.remove("hidden");
 
   if (menuTitle) {
     menuTitle.textContent = won
@@ -1128,12 +1006,10 @@ function checkExit() {
   const exitX = 18 * TILE + TILE / 2;
   const exitY = 9 * TILE + TILE / 2;
 
-  const distance = Math.hypot(
+  if (Math.hypot(
     player.x - exitX,
     player.y - exitY
-  );
-
-  if (distance < 24) {
+  ) < 24) {
     endGame(true);
   }
 }
@@ -1146,24 +1022,22 @@ function drawGame() {
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
   drawMap();
-
   drawAllFurniture();
   drawAllCobwebs();
 
   drawExit();
   drawPages();
 
-  // Draw characters before darkness.
   if (monster.active) {
     drawMonster();
   }
 
   drawPlayer();
 
-  // Darkness and lights
+  // Darkness must be drawn after the world.
   drawDarkness();
 
-  // Candle flames remain visible above darkness.
+  // Draw candle flames on top of the darkness.
   drawAllCandles();
 
   drawMonsterWarning();
@@ -1181,9 +1055,7 @@ function update(dt) {
 
   updatePlayer(dt);
   checkPages();
-
   updateMonster(dt);
-
   checkExit();
 }
 
@@ -1192,20 +1064,24 @@ function update(dt) {
 // ==========================================
 
 function gameLoop(timestamp) {
-  const dt = Math.min((timestamp - lastTime) / 1000 || 0, 0.05);
+  const dt = Math.min(
+    (timestamp - lastTime) / 1000 || 0,
+    0.05
+  );
+
   lastTime = timestamp;
 
-  if (gameRunning) {
+  // Do not draw the game behind the starting menu.
+  if (gameRunning && !gameEnded) {
     update(dt);
+    drawGame();
   }
-
-  drawGame();
 
   requestAnimationFrame(gameLoop);
 }
 
 // ==========================================
-// START / RESTART
+// RESET
 // ==========================================
 
 function resetGame() {
@@ -1216,8 +1092,8 @@ function resetGame() {
   player.animationTimer = 0;
   player.moving = false;
 
-  monster.x = 17 * TILE + TILE / 2;
-  monster.y = 11 * TILE + TILE / 2;
+  monster.x = 17 * TILE + 20;
+  monster.y = 11 * TILE + 20;
   monster.direction = "down";
   monster.frame = 0;
   monster.animationTimer = 0;
@@ -1225,9 +1101,7 @@ function resetGame() {
   monster.path = [];
   monster.pathTimer = 0;
 
-  pages.forEach(page => {
-    page.found = false;
-  });
+  pages.forEach(page => page.found = false);
 
   collectedPages = 0;
   animationTime = 0;
@@ -1251,7 +1125,8 @@ function resetGame() {
   }
 
   if (menuText) {
-    menuText.textContent = "Find the three pages and escape.";
+    menuText.textContent =
+      "Find the three pages and escape.";
   }
 
   if (startButton) {
@@ -1261,12 +1136,16 @@ function resetGame() {
   lastTime = performance.now();
 }
 
+// ==========================================
+// START BUTTON
+// ==========================================
+
 if (startButton) {
   startButton.addEventListener("click", resetGame);
 }
 
 // ==========================================
-// INITIAL SCREEN
+// INITIAL MENU
 // ==========================================
 
 if (menuTitle) {
@@ -1282,5 +1161,7 @@ if (startButton) {
   startButton.textContent = "START GAME";
 }
 
-// Start rendering immediately, even before the game starts.
+// Keep the canvas blank until the player starts.
+ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
 requestAnimationFrame(gameLoop);
