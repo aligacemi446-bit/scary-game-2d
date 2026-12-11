@@ -1,0 +1,34 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Whispering Hall</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="game-container">
+        <h1>THE WHISPERING HALL</h1>
+        <p class="subtitle">Something is watching you...</p>
+
+        <div class="game-area">
+            <canvas id="gameCanvas" width="800" height="520"></canvas>
+
+            <div id="menu">
+                <h2>The Whispering Hall</h2>
+                <p>Find the three missing pages.</p>
+                <button id="startButton">ENTER THE HALL</button>
+            </div>
+        </div>
+
+        <div class="information">
+            <span>WASD / ARROWS : MOVE</span>
+            <span id="pages">Pages: 0 / 3</span>
+        </div>
+    </main>
+
+    <script src="game.js"></script>
+</body>
+</html>
