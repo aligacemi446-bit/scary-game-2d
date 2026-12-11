@@ -82,8 +82,10 @@ function getFrameBounds(image, fw, fh) {
 
         const data = tctx.getImageData(0, 0, fw, fh).data;
 
-        let minX = fw, minY = fh;
-        let maxX = -1, maxY = -1;
+        let minX = fw;
+        let minY = fh;
+        let maxX = -1;
+        let maxY = -1;
 
         for (let y = 0; y < fh; y++) {
           for (let x = 0; x < fw; x++) {
@@ -98,19 +100,20 @@ function getFrameBounds(image, fw, fh) {
           }
         }
 
-        bounds.push(maxX < 0
-          ? { x: 0, y: 0, w: fw, h: fh }
-          : {
-              x: minX,
-              y: minY,
-              w: maxX - minX + 1,
-              h: maxY - minY + 1
-            }
+        bounds.push(
+          maxX < 0
+            ? { x: 0, y: 0, w: fw, h: fh }
+            : {
+                x: minX,
+                y: minY,
+                w: maxX - minX + 1,
+                h: maxY - minY + 1
+              }
         );
       }
     }
   } catch (error) {
-    console.warn("Sprite bounds unavailable:", error);
+    console.warn("Sprite alignment unavailable:", error);
 
     for (let i = 0; i < 16; i++) {
       bounds.push({ x: 0, y: 0, w: fw, h: fh });
@@ -299,8 +302,11 @@ window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
 
   if ([
-    "arrowup", "arrowdown",
-    "arrowleft", "arrowright", " "
+    "arrowup",
+    "arrowdown",
+    "arrowleft",
+    "arrowright",
+    " "
   ].includes(key)) {
     event.preventDefault();
   }
@@ -313,7 +319,9 @@ window.addEventListener("keyup", event => {
 });
 
 window.addEventListener("blur", () => {
-  for (const key in keys) keys[key] = false;
+  for (const key in keys) {
+    keys[key] = false;
+  }
 });
 
 // ==========================================
@@ -324,7 +332,10 @@ function isWallAtPixel(x, y) {
   const col = Math.floor(x / TILE);
   const row = Math.floor(y / TILE);
 
-  if (row < 0 || row >= ROWS || col < 0 || col >= COLS) {
+  if (
+    row < 0 || row >= ROWS ||
+    col < 0 || col >= COLS
+  ) {
     return true;
   }
 
@@ -364,6 +375,7 @@ function updatePlayer(dt) {
   }
 
   const length = Math.hypot(dx, dy);
+
   dx /= length;
   dy /= length;
 
@@ -393,19 +405,30 @@ function updatePlayer(dt) {
 }
 
 // ==========================================
-// SPRITES
+// SPRITE DRAWING
 // ==========================================
 
 function drawAlignedSprite(
-  image, fw, fh, bounds,
-  directionRow, frame, x, y, width, height
+  image,
+  fw,
+  fh,
+  bounds,
+  directionRow,
+  frame,
+  x,
+  y,
+  width,
+  height
 ) {
   if (!image.complete || !image.naturalWidth) return;
 
   const index = directionRow * 4 + frame;
 
   const b = bounds[index] || {
-    x: 0, y: 0, w: fw, h: fh
+    x: 0,
+    y: 0,
+    w: fw,
+    h: fh
   };
 
   let maxW = fw;
@@ -424,14 +447,21 @@ function drawAlignedSprite(
     image,
     (index % 4) * fw + b.x,
     Math.floor(index / 4) * fh + b.y,
-    b.w, b.h,
+    b.w,
+    b.h,
     x - dw / 2,
     y - dh,
-    dw, dh
+    dw,
+    dh
   );
 }
 
 function drawPlayer() {
+  // A soft glow behind the player sprite
+  ctx.save();
+  ctx.shadowColor = "rgba(255,220,165,0.75)";
+  ctx.shadowBlur = 15;
+
   if (playerSprite.complete && playerSprite.naturalWidth) {
     drawAlignedSprite(
       playerSprite,
@@ -451,6 +481,8 @@ function drawPlayer() {
     ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  ctx.restore();
 }
 
 function drawMonster() {
@@ -543,433 +575,409 @@ function drawMap() {
 }
 
 // ==========================================
-// OLD PORTRAITS
+// PORTRAITS
 // ==========================================
 
-function drawPortrait(item) {
-  const x = item.x * TILE + 8;
-  const y = item.y * TILE + 5;
-
-  ctx.save();
-
-  ctx.fillStyle = "#110d0b";
-  ctx.fillRect(x - 2, y - 2, 24, 30);
-
-  ctx.fillStyle = "#785637";
-  ctx.fillRect(x, y, 20, 26);
-
-  ctx.fillStyle = "#241c19";
-  ctx.fillRect(x + 3, y + 3, 14, 20);
-
-  // Painted face
-  ctx.fillStyle = ["#8d7562", "#a18a71", "#655c54"][item.variant];
-  ctx.beginPath();
-  ctx.ellipse(x + 10, y + 10, 5, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Hair / shadow
-  ctx.fillStyle = "#171313";
-  ctx.beginPath();
-  ctx.arc(x + 10, y + 7, 6, Math.PI, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#211a18";
-  ctx.fillRect(x + 5, y + 16, 10, 6);
-
-  ctx.fillStyle = "#c3a16b";
-  ctx.fillRect(x + 1, y + 1, 2, 24);
-  ctx.fillRect(x + 18, y + 1, 2, 24);
-
-  ctx.restore();
-}
-
 function drawAllPortraits() {
-  portraits.forEach(drawPortrait);
+  portraits.forEach(item => {
+    const x = item.x * TILE + 8;
+    const y = item.y * TILE + 5;
+
+    ctx.fillStyle = "#110d0b";
+    ctx.fillRect(x - 2, y - 2, 24, 30);
+
+    ctx.fillStyle = "#785637";
+    ctx.fillRect(x, y, 20, 26);
+
+    ctx.fillStyle = "#241c19";
+    ctx.fillRect(x + 3, y + 3, 14, 20);
+
+    const skin = ["#8d7562", "#a18a71", "#655c54"][item.variant];
+
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(x + 10, y + 10, 5, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#171313";
+    ctx.beginPath();
+    ctx.arc(x + 10, y + 7, 6, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#211a18";
+    ctx.fillRect(x + 5, y + 16, 10, 6);
+
+    ctx.fillStyle = "#c3a16b";
+    ctx.fillRect(x + 1, y + 1, 2, 24);
+    ctx.fillRect(x + 18, y + 1, 2, 24);
+  });
 }
 
 // ==========================================
 // MIRRORS
 // ==========================================
 
-function drawMirror(item) {
-  const x = item.x * TILE;
-  const y = item.y * TILE;
-
-  ctx.fillStyle = "#211811";
-  ctx.fillRect(x + 8, y + 3, 24, 34);
-
-  ctx.fillStyle = "#987348";
-  ctx.fillRect(x + 10, y + 5, 20, 30);
-
-  ctx.fillStyle = "#394044";
-  ctx.fillRect(x + 12, y + 7, 16, 26);
-
-  ctx.strokeStyle = "rgba(180,190,190,0.65)";
-  ctx.lineWidth = 1;
-
-  ctx.beginPath();
-  ctx.moveTo(x + 15, y + 10);
-  ctx.lineTo(x + 22, y + 19);
-  ctx.lineTo(x + 18, y + 25);
-  ctx.stroke();
-
-  ctx.fillStyle = "rgba(190,200,200,0.35)";
-  ctx.fillRect(x + 14, y + 10, 3, 8);
-}
-
 function drawAllMirrors() {
-  mirrors.forEach(drawMirror);
+  mirrors.forEach(item => {
+    const x = item.x * TILE;
+    const y = item.y * TILE;
+
+    ctx.fillStyle = "#211811";
+    ctx.fillRect(x + 8, y + 3, 24, 34);
+
+    ctx.fillStyle = "#987348";
+    ctx.fillRect(x + 10, y + 5, 20, 30);
+
+    ctx.fillStyle = "#394044";
+    ctx.fillRect(x + 12, y + 7, 16, 26);
+
+    ctx.strokeStyle = "rgba(180,190,190,0.65)";
+    ctx.lineWidth = 1;
+
+    ctx.beginPath();
+    ctx.moveTo(x + 15, y + 10);
+    ctx.lineTo(x + 22, y + 19);
+    ctx.lineTo(x + 18, y + 25);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(190,200,200,0.35)";
+    ctx.fillRect(x + 14, y + 10, 3, 8);
+  });
 }
 
 // ==========================================
-// OLD CLOCKS
+// CLOCKS
 // ==========================================
-
-function drawClock(item) {
-  const x = item.x * TILE + 20;
-  const y = item.y * TILE + 20;
-
-  ctx.fillStyle = "#17100b";
-  ctx.beginPath();
-  ctx.arc(x, y, 13, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = "#9c7948";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(x, y, 11, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.fillStyle = "#cbb88e";
-  ctx.beginPath();
-  ctx.arc(x, y, 8, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = "#302319";
-  ctx.lineWidth = 1.5;
-
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x, y - 5);
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + 4, y + 2);
-  ctx.stroke();
-}
 
 function drawAllClocks() {
-  clocks.forEach(drawClock);
+  clocks.forEach(item => {
+    const x = item.x * TILE + 20;
+    const y = item.y * TILE + 20;
+
+    ctx.fillStyle = "#17100b";
+    ctx.beginPath();
+    ctx.arc(x, y, 13, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#9c7948";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, 11, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#cbb88e";
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#302319";
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - 5);
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 4, y + 2);
+    ctx.stroke();
+  });
 }
 
 // ==========================================
 // CHAINS
 // ==========================================
 
-function drawChain(item) {
-  const x = item.x * TILE + 20;
-  const y = item.y * TILE;
-
-  ctx.strokeStyle = "#554d43";
-  ctx.lineWidth = 2;
-
-  for (let i = 0; i < 5; i++) {
-    ctx.beginPath();
-    ctx.ellipse(
-      x + (i % 2 ? 1 : -1),
-      y + 5 + i * 6,
-      2.5, 4, 0, 0, Math.PI * 2
-    );
-    ctx.stroke();
-  }
-}
-
 function drawAllChains() {
-  chains.forEach(drawChain);
+  chains.forEach(item => {
+    const x = item.x * TILE + 20;
+    const y = item.y * TILE;
+
+    ctx.strokeStyle = "#554d43";
+    ctx.lineWidth = 2;
+
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.ellipse(
+        x + (i % 2 ? 1 : -1),
+        y + 5 + i * 6,
+        2.5,
+        4,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    }
+  });
 }
 
 // ==========================================
 // RUGS
 // ==========================================
 
-function drawRug(item) {
-  const x = item.x * TILE;
-  const y = item.y * TILE;
-  const w = item.w * TILE;
-  const h = item.h * TILE;
-
-  ctx.fillStyle = "#3c1719";
-  ctx.fillRect(x, y, w, h);
-
-  ctx.strokeStyle = "#8c6344";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
-
-  ctx.strokeStyle = "#6d4531";
-  ctx.lineWidth = 1;
-
-  ctx.beginPath();
-  ctx.moveTo(x + 8, y + h / 2);
-  ctx.lineTo(x + w - 8, y + h / 2);
-  ctx.moveTo(x + w / 2, y + 7);
-  ctx.lineTo(x + w / 2, y + h - 7);
-  ctx.stroke();
-
-  // Torn rug edge
-  ctx.fillStyle = "#271113";
-  ctx.fillRect(x + w - 4, y + h - 5, 7, 5);
-}
-
 function drawAllRugs() {
-  rugs.forEach(drawRug);
+  rugs.forEach(item => {
+    const x = item.x * TILE;
+    const y = item.y * TILE;
+    const w = item.w * TILE;
+    const h = item.h * TILE;
+
+    ctx.fillStyle = "#3c1719";
+    ctx.fillRect(x, y, w, h);
+
+    ctx.strokeStyle = "#8c6344";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
+
+    ctx.strokeStyle = "#6d4531";
+    ctx.lineWidth = 1;
+
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y + h / 2);
+    ctx.lineTo(x + w - 8, y + h / 2);
+    ctx.moveTo(x + w / 2, y + 7);
+    ctx.lineTo(x + w / 2, y + h - 7);
+    ctx.stroke();
+
+    ctx.fillStyle = "#271113";
+    ctx.fillRect(x + w - 4, y + h - 5, 7, 5);
+  });
 }
 
 // ==========================================
 // TABLES AND SHELVES
 // ==========================================
 
-function drawFurniture(item) {
-  const x = item.x * TILE;
-  const y = item.y * TILE;
-
-  if (item.type === "table") {
-    ctx.fillStyle = "#100d0b";
-    ctx.fillRect(x + 7, y + 19, 27, 14);
-
-    ctx.fillStyle = "#493020";
-    ctx.fillRect(x + 5, y + 15, 30, 7);
-
-    ctx.fillStyle = "#765037";
-    ctx.fillRect(x + 8, y + 16, 24, 3);
-
-    ctx.fillStyle = "#21150f";
-    ctx.fillRect(x + 9, y + 32, 4, 6);
-    ctx.fillRect(x + 28, y + 32, 4, 6);
-
-    // Small book
-    ctx.fillStyle = "#672b28";
-    ctx.fillRect(x + 17, y + 9, 10, 6);
-  }
-
-  if (item.type === "shelf") {
-    ctx.fillStyle = "#100c0a";
-    ctx.fillRect(x + 5, y + 5, 30, 32);
-
-    ctx.fillStyle = "#543725";
-    ctx.fillRect(x + 7, y + 6, 26, 29);
-
-    ctx.fillStyle = "#25170f";
-    ctx.fillRect(x + 8, y + 15, 24, 3);
-    ctx.fillRect(x + 8, y + 25, 24, 3);
-
-    const colors = [
-      "#71332b", "#88704b", "#394d40",
-      "#46364e", "#76513b"
-    ];
-
-    for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = colors[i];
-      ctx.fillRect(x + 9 + i * 4, y + 8, 3, 7);
-      ctx.fillRect(x + 9 + i * 4, y + 18, 3, 6);
-    }
-  }
-}
-
 function drawAllFurniture() {
-  furniture.forEach(drawFurniture);
+  furniture.forEach(item => {
+    const x = item.x * TILE;
+    const y = item.y * TILE;
+
+    if (item.type === "table") {
+      ctx.fillStyle = "#100d0b";
+      ctx.fillRect(x + 7, y + 19, 27, 14);
+
+      ctx.fillStyle = "#493020";
+      ctx.fillRect(x + 5, y + 15, 30, 7);
+
+      ctx.fillStyle = "#765037";
+      ctx.fillRect(x + 8, y + 16, 24, 3);
+
+      ctx.fillStyle = "#21150f";
+      ctx.fillRect(x + 9, y + 32, 4, 6);
+      ctx.fillRect(x + 28, y + 32, 4, 6);
+
+      ctx.fillStyle = "#672b28";
+      ctx.fillRect(x + 17, y + 9, 10, 6);
+    }
+
+    if (item.type === "shelf") {
+      ctx.fillStyle = "#100c0a";
+      ctx.fillRect(x + 5, y + 5, 30, 32);
+
+      ctx.fillStyle = "#543725";
+      ctx.fillRect(x + 7, y + 6, 26, 29);
+
+      ctx.fillStyle = "#25170f";
+      ctx.fillRect(x + 8, y + 15, 24, 3);
+      ctx.fillRect(x + 8, y + 25, 24, 3);
+
+      const colors = [
+        "#71332b",
+        "#88704b",
+        "#394d40",
+        "#46364e",
+        "#76513b"
+      ];
+
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = colors[i];
+        ctx.fillRect(x + 9 + i * 4, y + 8, 3, 7);
+        ctx.fillRect(x + 9 + i * 4, y + 18, 3, 6);
+      }
+    }
+  });
 }
 
 // ==========================================
-// BROKEN CHAIRS
+// CHAIRS
 // ==========================================
-
-function drawChair(item) {
-  const x = item.x * TILE + 20;
-  const y = item.y * TILE + 20;
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(item.angle);
-
-  ctx.fillStyle = "#382317";
-  ctx.fillRect(-9, -8, 18, 15);
-
-  ctx.fillStyle = "#68432a";
-  ctx.fillRect(-10, -12, 20, 5);
-
-  ctx.strokeStyle = "#1b100b";
-  ctx.lineWidth = 3;
-
-  ctx.beginPath();
-  ctx.moveTo(-8, 6);
-  ctx.lineTo(-11, 13);
-  ctx.moveTo(8, 6);
-  ctx.lineTo(11, 13);
-  ctx.moveTo(-8, -7);
-  ctx.lineTo(-10, -15);
-  ctx.stroke();
-
-  // Broken side
-  ctx.strokeStyle = "#9b7650";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(4, -11);
-  ctx.lineTo(9, -15);
-  ctx.stroke();
-
-  ctx.restore();
-}
 
 function drawAllChairs() {
-  chairs.forEach(drawChair);
+  chairs.forEach(item => {
+    const x = item.x * TILE + 20;
+    const y = item.y * TILE + 20;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(item.angle);
+
+    ctx.fillStyle = "#382317";
+    ctx.fillRect(-9, -8, 18, 15);
+
+    ctx.fillStyle = "#68432a";
+    ctx.fillRect(-10, -12, 20, 5);
+
+    ctx.strokeStyle = "#1b100b";
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.moveTo(-8, 6);
+    ctx.lineTo(-11, 13);
+    ctx.moveTo(8, 6);
+    ctx.lineTo(11, 13);
+    ctx.moveTo(-8, -7);
+    ctx.lineTo(-10, -15);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#9b7650";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(4, -11);
+    ctx.lineTo(9, -15);
+    ctx.stroke();
+
+    ctx.restore();
+  });
 }
 
 // ==========================================
-// OLD CHESTS
+// CHESTS
 // ==========================================
-
-function drawChest(item) {
-  const x = item.x * TILE;
-  const y = item.y * TILE;
-
-  ctx.fillStyle = "#24160e";
-  ctx.fillRect(x + 5, y + 13, 30, 20);
-
-  ctx.fillStyle = "#694327";
-  ctx.fillRect(x + 6, y + 9, 28, 14);
-
-  ctx.fillStyle = "#3d2618";
-  ctx.fillRect(x + 6, y + 19, 28, 13);
-
-  ctx.fillStyle = "#a17b46";
-  ctx.fillRect(x + 18, y + 13, 4, 9);
-
-  ctx.strokeStyle = "#b08a50";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x + 6, y + 9, 28, 23);
-}
 
 function drawAllChests() {
-  chests.forEach(drawChest);
+  chests.forEach(item => {
+    const x = item.x * TILE;
+    const y = item.y * TILE;
+
+    ctx.fillStyle = "#24160e";
+    ctx.fillRect(x + 5, y + 13, 30, 20);
+
+    ctx.fillStyle = "#694327";
+    ctx.fillRect(x + 6, y + 9, 28, 14);
+
+    ctx.fillStyle = "#3d2618";
+    ctx.fillRect(x + 6, y + 19, 28, 13);
+
+    ctx.fillStyle = "#a17b46";
+    ctx.fillRect(x + 18, y + 13, 4, 9);
+
+    ctx.strokeStyle = "#b08a50";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 6, y + 9, 28, 23);
+  });
 }
 
 // ==========================================
-// RUBBLE AND STONES
+// DEBRIS
 // ==========================================
-
-function drawDebris(item) {
-  const x = item.x * TILE;
-  const y = item.y * TILE;
-
-  ctx.fillStyle = "#5a5148";
-
-  ctx.beginPath();
-  ctx.moveTo(x + 8, y + 27);
-  ctx.lineTo(x + 14, y + 17);
-  ctx.lineTo(x + 20, y + 28);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#777064";
-  ctx.beginPath();
-  ctx.moveTo(x + 23, y + 24);
-  ctx.lineTo(x + 30, y + 19);
-  ctx.lineTo(x + 33, y + 29);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#332c26";
-  ctx.fillRect(x + 5, y + 31, 5, 3);
-}
 
 function drawAllDebris() {
-  debris.forEach(drawDebris);
+  debris.forEach(item => {
+    const x = item.x * TILE;
+    const y = item.y * TILE;
+
+    ctx.fillStyle = "#5a5148";
+
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y + 27);
+    ctx.lineTo(x + 14, y + 17);
+    ctx.lineTo(x + 20, y + 28);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#777064";
+    ctx.beginPath();
+    ctx.moveTo(x + 23, y + 24);
+    ctx.lineTo(x + 30, y + 19);
+    ctx.lineTo(x + 33, y + 29);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#332c26";
+    ctx.fillRect(x + 5, y + 31, 5, 3);
+  });
 }
 
 // ==========================================
 // COBWEBS
 // ==========================================
 
-function drawCobweb(web) {
-  const x = web.x * TILE;
-  const y = web.y * TILE;
-
-  ctx.strokeStyle = "rgba(190,180,160,0.28)";
-  ctx.lineWidth = 0.8;
-
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + 24, y + 24);
-  ctx.moveTo(x + 40, y);
-  ctx.lineTo(x + 16, y + 24);
-  ctx.moveTo(x, y + 12);
-  ctx.lineTo(x + 25, y + 12);
-  ctx.moveTo(x + 12, y);
-  ctx.lineTo(x + 12, y + 25);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(x, y, 12, 0, Math.PI / 2);
-  ctx.arc(x, y, 20, 0, Math.PI / 2);
-  ctx.stroke();
-}
-
 function drawAllCobwebs() {
-  cobwebs.forEach(drawCobweb);
+  cobwebs.forEach(web => {
+    const x = web.x * TILE;
+    const y = web.y * TILE;
+
+    ctx.strokeStyle = "rgba(190,180,160,0.28)";
+    ctx.lineWidth = 0.8;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 24, y + 24);
+    ctx.moveTo(x + 40, y);
+    ctx.lineTo(x + 16, y + 24);
+    ctx.moveTo(x, y + 12);
+    ctx.lineTo(x + 25, y + 12);
+    ctx.moveTo(x + 12, y);
+    ctx.lineTo(x + 12, y + 25);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x, y, 12, 0, Math.PI / 2);
+    ctx.arc(x, y, 20, 0, Math.PI / 2);
+    ctx.stroke();
+  });
 }
 
 // ==========================================
 // CURTAINS
 // ==========================================
 
-function drawCurtain(x, y, side) {
-  ctx.fillStyle = "#321b1d";
-
-  if (side === "left") {
-    ctx.fillRect(x, y, 7, 30);
-  } else {
-    ctx.fillRect(x + 33, y, 7, 30);
-  }
-
-  ctx.fillStyle = "#65403b";
-
-  if (side === "left") {
-    ctx.fillRect(x + 2, y, 3, 25);
-  } else {
-    ctx.fillRect(x + 35, y, 3, 25);
-  }
-}
-
 function drawAllCurtains() {
-  drawCurtain(0, 5 * TILE, "left");
-  drawCurtain(19 * TILE, 3 * TILE, "right");
+  function curtain(x, y, side) {
+    ctx.fillStyle = "#321b1d";
+
+    if (side === "left") {
+      ctx.fillRect(x, y, 7, 30);
+      ctx.fillStyle = "#65403b";
+      ctx.fillRect(x + 2, y, 3, 25);
+    } else {
+      ctx.fillRect(x + 33, y, 7, 30);
+      ctx.fillStyle = "#65403b";
+      ctx.fillRect(x + 35, y, 3, 25);
+    }
+  }
+
+  curtain(0, 5 * TILE, "left");
+  curtain(19 * TILE, 3 * TILE, "right");
 }
 
 // ==========================================
 // MYSTERIOUS SYMBOLS
 // ==========================================
 
-function drawSymbol(x, y) {
-  ctx.save();
-  ctx.translate(x, y);
-
-  ctx.strokeStyle = "rgba(115,75,48,0.75)";
-  ctx.lineWidth = 2;
-
-  ctx.beginPath();
-  ctx.arc(0, 0, 10, 0, Math.PI * 2);
-  ctx.moveTo(-7, -7);
-  ctx.lineTo(7, 7);
-  ctx.moveTo(7, -7);
-  ctx.lineTo(-7, 7);
-  ctx.moveTo(0, -14);
-  ctx.lineTo(0, 14);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
 function drawAllSymbols() {
-  drawSymbol(6 * TILE + 20, 9 * TILE + 20);
-  drawSymbol(16 * TILE + 20, 1 * TILE + 20);
+  function symbol(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    ctx.strokeStyle = "rgba(115,75,48,0.75)";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.moveTo(-7, -7);
+    ctx.lineTo(7, 7);
+    ctx.moveTo(7, -7);
+    ctx.lineTo(-7, 7);
+    ctx.moveTo(0, -14);
+    ctx.lineTo(0, 14);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  symbol(6 * TILE + 20, 9 * TILE + 20);
+  symbol(16 * TILE + 20, 1 * TILE + 20);
 }
 
 // ==========================================
@@ -1001,11 +1009,14 @@ function drawChandelier() {
   ctx.lineTo(x + 3, y + 9);
   ctx.stroke();
 
-  // Broken pieces
   ctx.fillStyle = "#75644e";
   ctx.fillRect(x - 18, y + 7, 4, 3);
   ctx.fillRect(x + 15, y + 8, 4, 3);
 }
+
+// ==========================================
+// DRAW ALL DECORATIONS
+// ==========================================
 
 function drawAllDecorations() {
   drawAllRugs();
@@ -1060,18 +1071,26 @@ function drawCandle(candle) {
   ctx.fillStyle = "#d66a22";
   ctx.beginPath();
   ctx.ellipse(
-    pos.x, pos.y - 9,
-    3, flameHeight / 2,
+    pos.x,
+    pos.y - 9,
+    3,
+    flameHeight / 2,
     flicker * 0.1,
-    0, Math.PI * 2
+    0,
+    Math.PI * 2
   );
   ctx.fill();
 
   ctx.fillStyle = "#ffe6a0";
   ctx.beginPath();
   ctx.ellipse(
-    pos.x, pos.y - 9,
-    1.4, 3, 0, 0, Math.PI * 2
+    pos.x,
+    pos.y - 9,
+    1.4,
+    3,
+    0,
+    0,
+    Math.PI * 2
   );
   ctx.fill();
 }
@@ -1203,14 +1222,19 @@ function findPath(startX, startY, targetX, targetY) {
   visited.add(key(start.x, start.y));
 
   const directions = [
-    [0, -1], [0, 1],
-    [-1, 0], [1, 0]
+    [0, -1],
+    [0, 1],
+    [-1, 0],
+    [1, 0]
   ];
 
   while (queue.length > 0) {
     const current = queue.shift();
 
-    if (current.x === target.x && current.y === target.y) {
+    if (
+      current.x === target.x &&
+      current.y === target.y
+    ) {
       const path = [];
       let currentKey = key(target.x, target.y);
 
@@ -1237,13 +1261,17 @@ function findPath(startX, startY, targetX, targetY) {
         nx < 0 || nx >= COLS ||
         ny < 0 || ny >= ROWS ||
         map[ny][nx] === "#"
-      ) continue;
+      ) {
+        continue;
+      }
 
       const nextKey = key(nx, ny);
+
       if (visited.has(nextKey)) continue;
 
       visited.add(nextKey);
       previous.set(nextKey, key(current.x, current.y));
+
       queue.push({ x: nx, y: ny });
     }
   }
@@ -1252,7 +1280,7 @@ function findPath(startX, startY, targetX, targetY) {
 }
 
 // ==========================================
-// MONSTER
+// MONSTER UPDATE
 // ==========================================
 
 function updateMonster(dt) {
@@ -1262,8 +1290,10 @@ function updateMonster(dt) {
 
   if (monster.pathTimer <= 0) {
     monster.path = findPath(
-      monster.x, monster.y,
-      player.x, player.y
+      monster.x,
+      monster.y,
+      player.x,
+      player.y
     );
 
     monster.pathTimer = 0.35;
@@ -1272,6 +1302,7 @@ function updateMonster(dt) {
   if (monster.path.length === 0) return;
 
   const target = monster.path[0];
+
   const dx = target.x - monster.x;
   const dy = target.y - monster.y;
   const distance = Math.hypot(dx, dy);
@@ -1300,16 +1331,18 @@ function updateMonster(dt) {
     monster.frame = (monster.frame + 1) % 4;
   }
 
-  if (Math.hypot(
-    player.x - monster.x,
-    player.y - monster.y
-  ) < 27) {
+  if (
+    Math.hypot(
+      player.x - monster.x,
+      player.y - monster.y
+    ) < 27
+  ) {
     endGame(false);
   }
 }
 
 // ==========================================
-// LIGHTING
+// LIGHTING: DARKNESS
 // ==========================================
 
 function eraseLight(x, y, radius, strength = 1) {
@@ -1318,9 +1351,21 @@ function eraseLight(x, y, radius, strength = 1) {
     x, y, radius
   );
 
-  gradient.addColorStop(0, `rgba(0,0,0,${strength})`);
-  gradient.addColorStop(0.5, `rgba(0,0,0,${strength * 0.85})`);
-  gradient.addColorStop(0.8, `rgba(0,0,0,${strength * 0.35})`);
+  gradient.addColorStop(
+    0,
+    `rgba(0,0,0,${strength})`
+  );
+
+  gradient.addColorStop(
+    0.5,
+    `rgba(0,0,0,${strength * 0.85})`
+  );
+
+  gradient.addColorStop(
+    0.8,
+    `rgba(0,0,0,${strength * 0.35})`
+  );
+
   gradient.addColorStop(1, "rgba(0,0,0,0)");
 
   ctx.fillStyle = gradient;
@@ -1333,29 +1378,144 @@ function drawDarkness() {
   ctx.save();
 
   ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "rgba(0,0,0,0.94)";
+  ctx.fillStyle = "rgba(0,0,0,0.88)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   ctx.globalCompositeOperation = "destination-out";
 
-  const playerRadius = monster.active ? 125 : 165;
+  // Player vision
+  const playerRadius = monster.active ? 165 : 205;
 
-  eraseLight(player.x, player.y, playerRadius, 1);
+  eraseLight(
+    player.x,
+    player.y,
+    playerRadius,
+    1
+  );
 
+  // Candle light openings
   candles.forEach(candle => {
     const pos = candlePosition(candle);
+
     const flicker = Math.sin(
       animationTime * 8 + candle.phase
     ) * 5;
 
-    eraseLight(pos.x, pos.y - 8, 48 + flicker, 0.85);
+    eraseLight(
+      pos.x,
+      pos.y - 8,
+      58 + flicker,
+      0.95
+    );
   });
 
   ctx.restore();
 }
 
 // ==========================================
-// RED MONSTER WARNING
+// LIGHTING: WARM GLOW
+// ==========================================
+
+function drawLightGlow() {
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+
+  // Player warm light
+  const playerGlow = ctx.createRadialGradient(
+    player.x,
+    player.y,
+    3,
+    player.x,
+    player.y,
+    205
+  );
+
+  playerGlow.addColorStop(
+    0,
+    "rgba(255,225,175,0.38)"
+  );
+
+  playerGlow.addColorStop(
+    0.22,
+    "rgba(255,215,155,0.23)"
+  );
+
+  playerGlow.addColorStop(
+    0.5,
+    "rgba(255,195,125,0.10)"
+  );
+
+  playerGlow.addColorStop(
+    0.8,
+    "rgba(230,170,100,0.025)"
+  );
+
+  playerGlow.addColorStop(
+    1,
+    "rgba(0,0,0,0)"
+  );
+
+  ctx.fillStyle = playerGlow;
+  ctx.fillRect(
+    player.x - 205,
+    player.y - 205,
+    410,
+    410
+  );
+
+  // Candle halos
+  candles.forEach(candle => {
+    const pos = candlePosition(candle);
+
+    const flicker = Math.sin(
+      animationTime * 8 + candle.phase
+    ) * 4;
+
+    const radius = 65 + flicker;
+
+    const candleGlow = ctx.createRadialGradient(
+      pos.x,
+      pos.y - 8,
+      2,
+      pos.x,
+      pos.y - 8,
+      radius
+    );
+
+    candleGlow.addColorStop(
+      0,
+      "rgba(255,190,90,0.38)"
+    );
+
+    candleGlow.addColorStop(
+      0.35,
+      "rgba(255,145,55,0.16)"
+    );
+
+    candleGlow.addColorStop(
+      0.7,
+      "rgba(255,120,35,0.045)"
+    );
+
+    candleGlow.addColorStop(
+      1,
+      "rgba(255,100,20,0)"
+    );
+
+    ctx.fillStyle = candleGlow;
+    ctx.fillRect(
+      pos.x - radius,
+      pos.y - radius - 8,
+      radius * 2,
+      radius * 2
+    );
+  });
+
+  ctx.restore();
+}
+
+// ==========================================
+// MONSTER WARNING
 // ==========================================
 
 function drawMonsterWarning() {
@@ -1368,10 +1528,17 @@ function drawMonsterWarning() {
 
   if (distance > 220) return;
 
-  const intensity = Math.max(0, 1 - distance / 220);
-  const pulse = 0.035 + Math.sin(animationTime * 5) * 0.02;
+  const intensity = Math.max(
+    0,
+    1 - distance / 220
+  );
 
-  ctx.fillStyle = `rgba(115,0,0,${intensity * pulse})`;
+  const pulse =
+    0.035 + Math.sin(animationTime * 5) * 0.02;
+
+  ctx.fillStyle =
+    `rgba(115,0,0,${intensity * pulse})`;
+
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
@@ -1381,12 +1548,23 @@ function drawMonsterWarning() {
 
 function drawVignette() {
   const gradient = ctx.createRadialGradient(
-    WIDTH / 2, HEIGHT / 2, 120,
-    WIDTH / 2, HEIGHT / 2, 490
+    WIDTH / 2,
+    HEIGHT / 2,
+    120,
+    WIDTH / 2,
+    HEIGHT / 2,
+    490
   );
 
-  gradient.addColorStop(0, "rgba(0,0,0,0)");
-  gradient.addColorStop(1, "rgba(0,0,0,0.5)");
+  gradient.addColorStop(
+    0,
+    "rgba(0,0,0,0)"
+  );
+
+  gradient.addColorStop(
+    1,
+    "rgba(0,0,0,0.42)"
+  );
 
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -1402,7 +1580,9 @@ function endGame(won) {
   gameEnded = true;
   gameRunning = false;
 
-  if (menu) menu.classList.remove("hidden");
+  if (menu) {
+    menu.classList.remove("hidden");
+  }
 
   if (menuTitle) {
     menuTitle.textContent = won
@@ -1427,10 +1607,12 @@ function checkExit() {
   const exitX = 18 * TILE + TILE / 2;
   const exitY = 9 * TILE + TILE / 2;
 
-  if (Math.hypot(
-    player.x - exitX,
-    player.y - exitY
-  ) < 24) {
+  if (
+    Math.hypot(
+      player.x - exitX,
+      player.y - exitY
+    ) < 24
+  ) {
     endGame(true);
   }
 }
@@ -1442,16 +1624,21 @@ function checkExit() {
 function drawGame() {
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
-  // Draw environment
+  // Draw the environment
   drawMap();
   drawAllDecorations();
+
+  // Draw objectives
   drawExit();
   drawPages();
 
-  // Darkness and light
+  // Darkness layer
   drawDarkness();
 
-  // Characters must be drawn ABOVE darkness
+  // Light added over the darkness
+  drawLightGlow();
+
+  // Characters above darkness and glow
   if (monster.active) {
     drawMonster();
   }
@@ -1461,7 +1648,7 @@ function drawGame() {
   // Candle bodies and flames
   drawAllCandles();
 
-  // Atmosphere
+  // Final atmosphere
   drawMonsterWarning();
   drawVignette();
 }
@@ -1493,7 +1680,7 @@ function gameLoop(timestamp) {
 
   lastTime = timestamp;
 
-  // Do not draw the world behind the start menu.
+  // No world rendering behind the start menu
   if (gameRunning && !gameEnded) {
     update(dt);
     drawGame();
@@ -1558,18 +1745,13 @@ function resetGame() {
   }
 
   lastTime = performance.now();
+
+  // Draw immediately after starting
+  drawGame();
 }
 
 // ==========================================
-// START BUTTON
-// ==========================================
-
-if (startButton) {
-  startButton.addEventListener("click", resetGame);
-}
-
-// ==========================================
-// INITIAL MENU
+// START MENU
 // ==========================================
 
 if (menuTitle) {
@@ -1583,7 +1765,10 @@ if (menuText) {
 
 if (startButton) {
   startButton.textContent = "START GAME";
+  startButton.addEventListener("click", resetGame);
 }
 
+// Keep the canvas empty until the player starts
 ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
 requestAnimationFrame(gameLoop);
