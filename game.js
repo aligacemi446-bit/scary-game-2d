@@ -1,3 +1,4 @@
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -1209,96 +1210,53 @@ function updateMonster(dt) {
 }
 
 // =====================================
-// WHITE LIGHTING
+// DARK CASTLE + PURE WHITE PLAYER LIGHT
 // =====================================
-
-function eraseLight(x, y, radius, strength = 1) {
-  const gradient = ctx.createRadialGradient(
-    x, y, 3,
-    x, y, radius
-  );
-
-  gradient.addColorStop(
-    0,
-    `rgba(0,0,0,${strength})`
-  );
-
-  gradient.addColorStop(
-    0.55,
-    `rgba(0,0,0,${strength * 0.85})`
-  );
-
-  gradient.addColorStop(
-    1,
-    "rgba(0,0,0,0)"
-  );
-
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawWhiteGlow(x, y, radius) {
-  const gradient = ctx.createRadialGradient(
-    x, y, 4,
-    x, y, radius
-  );
-
-  gradient.addColorStop(
-    0,
-    "rgba(255,255,255,0.13)"
-  );
-
-  gradient.addColorStop(
-    0.35,
-    "rgba(255,255,255,0.08)"
-  );
-
-  gradient.addColorStop(
-    0.7,
-    "rgba(255,255,255,0.025)"
-  );
-
-  gradient.addColorStop(
-    1,
-    "rgba(255,255,255,0)"
-  );
-
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
-}
 
 function drawDarkness() {
   ctx.save();
 
-  // Soft darkness across the entire map
+  // Keep the entire castle very dark.
   ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.fillStyle = "rgba(0,0,0,0.91)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // Clear a wide area around the player
+  // Cut a soft vision area around the player.
   ctx.globalCompositeOperation = "destination-out";
 
-  const playerRadius = monster.active ? 175 : 205;
-
-  eraseLight(
-    player.x,
-    player.y,
-    playerRadius,
-    1
+  const playerRadius = monster.active ? 125 : 155;
+  const vision = ctx.createRadialGradient(
+    player.x, player.y, 8,
+    player.x, player.y, playerRadius
   );
 
-  // Add a soft neutral white glow
-  ctx.globalCompositeOperation = "screen";
+  vision.addColorStop(0, "rgba(0,0,0,1)");
+  vision.addColorStop(0.62, "rgba(0,0,0,0.96)");
+  vision.addColorStop(0.86, "rgba(0,0,0,0.55)");
+  vision.addColorStop(1, "rgba(0,0,0,0)");
 
-  drawWhiteGlow(
-    player.x,
-    player.y,
-    playerRadius + 35
+  ctx.fillStyle = vision;
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, playerRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pure white soft light around the player.
+  ctx.globalCompositeOperation = "source-over";
+
+  const whiteGlow = ctx.createRadialGradient(
+    player.x, player.y, 5,
+    player.x, player.y, playerRadius * 0.92
   );
+
+  whiteGlow.addColorStop(0, "rgba(255,255,255,0.19)");
+  whiteGlow.addColorStop(0.42, "rgba(255,255,255,0.12)");
+  whiteGlow.addColorStop(0.72, "rgba(255,255,255,0.045)");
+  whiteGlow.addColorStop(1, "rgba(255,255,255,0)");
+
+  ctx.fillStyle = whiteGlow;
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, playerRadius * 0.92, 0, Math.PI * 2);
+  ctx.fill();
 
   ctx.restore();
 }
@@ -1346,7 +1304,7 @@ function drawVignette() {
   );
 
   gradient.addColorStop(0, "rgba(0,0,0,0)");
-  gradient.addColorStop(1, "rgba(0,0,0,0.28)");
+  gradient.addColorStop(1, "rgba(0,0,0,0.42)");
 
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -1412,7 +1370,7 @@ function drawGame() {
   drawExit();
   drawPages();
 
-  // Apply the new white lighting
+  // Dark castle with soft pure-white player light
   drawDarkness();
 
   // Characters
