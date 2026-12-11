@@ -16,9 +16,9 @@ const TILE = 40;
 canvas.width = WIDTH;
 canvas.height = HEIGHT;
 
-// ==========================================
+// =====================================
 // MAP
-// ==========================================
+// =====================================
 
 const map = [
   "####################",
@@ -39,9 +39,9 @@ const map = [
 const COLS = 20;
 const ROWS = 13;
 
-// ==========================================
+// =====================================
 // SPRITES
-// ==========================================
+// =====================================
 
 const playerSprite = new Image();
 playerSprite.src = "player-sprites.png";
@@ -80,7 +80,9 @@ function getFrameBounds(image, fw, fh) {
           0, 0, fw, fh
         );
 
-        const data = tctx.getImageData(0, 0, fw, fh).data;
+        const data = tctx.getImageData(
+          0, 0, fw, fh
+        ).data;
 
         let minX = fw;
         let minY = fh;
@@ -113,7 +115,7 @@ function getFrameBounds(image, fw, fh) {
       }
     }
   } catch (error) {
-    console.warn("Sprite alignment unavailable:", error);
+    console.warn("Could not align sprite:", error);
 
     for (let i = 0; i < 16; i++) {
       bounds.push({ x: 0, y: 0, w: fw, h: fh });
@@ -152,9 +154,9 @@ function prepareMonsterSprite() {
 playerSprite.onload = preparePlayerSprite;
 monsterSprite.onload = prepareMonsterSprite;
 
-// ==========================================
+// =====================================
 // PLAYER
-// ==========================================
+// =====================================
 
 const player = {
   x: 60,
@@ -174,9 +176,9 @@ const playerDirections = {
   up: 3
 };
 
-// ==========================================
+// =====================================
 // MONSTER
-// ==========================================
+// =====================================
 
 const monster = {
   x: 17 * TILE + 20,
@@ -197,9 +199,9 @@ const monsterDirections = {
   up: 3
 };
 
-// ==========================================
+// =====================================
 // PAGES
-// ==========================================
+// =====================================
 
 const pages = [
   { x: 3, y: 3, found: false },
@@ -213,9 +215,9 @@ let gameEnded = false;
 let lastTime = 0;
 let animationTime = 0;
 
-// ==========================================
+// =====================================
 // DECORATIONS
-// ==========================================
+// =====================================
 
 const candles = [
   { x: 3, y: 1, phase: 0.2 },
@@ -292,9 +294,9 @@ const cobwebs = [
   { x: 12, y: 8 }
 ];
 
-// ==========================================
+// =====================================
 // INPUT
-// ==========================================
+// =====================================
 
 const keys = {};
 
@@ -324,9 +326,9 @@ window.addEventListener("blur", () => {
   }
 });
 
-// ==========================================
+// =====================================
 // COLLISION
-// ==========================================
+// =====================================
 
 function isWallAtPixel(x, y) {
   const col = Math.floor(x / TILE);
@@ -353,9 +355,9 @@ function canMoveTo(x, y) {
   );
 }
 
-// ==========================================
+// =====================================
 // PLAYER MOVEMENT
-// ==========================================
+// =====================================
 
 function updatePlayer(dt) {
   let dx = 0;
@@ -404,31 +406,21 @@ function updatePlayer(dt) {
   }
 }
 
-// ==========================================
+// =====================================
 // SPRITE DRAWING
-// ==========================================
+// =====================================
 
 function drawAlignedSprite(
-  image,
-  fw,
-  fh,
-  bounds,
-  directionRow,
-  frame,
-  x,
-  y,
-  width,
-  height
+  image, fw, fh, bounds,
+  directionRow, frame,
+  x, y, width, height
 ) {
   if (!image.complete || !image.naturalWidth) return;
 
   const index = directionRow * 4 + frame;
 
   const b = bounds[index] || {
-    x: 0,
-    y: 0,
-    w: fw,
-    h: fh
+    x: 0, y: 0, w: fw, h: fh
   };
 
   let maxW = fw;
@@ -447,21 +439,14 @@ function drawAlignedSprite(
     image,
     (index % 4) * fw + b.x,
     Math.floor(index / 4) * fh + b.y,
-    b.w,
-    b.h,
+    b.w, b.h,
     x - dw / 2,
     y - dh,
-    dw,
-    dh
+    dw, dh
   );
 }
 
 function drawPlayer() {
-  // A soft glow behind the player sprite
-  ctx.save();
-  ctx.shadowColor = "rgba(255,220,165,0.75)";
-  ctx.shadowBlur = 15;
-
   if (playerSprite.complete && playerSprite.naturalWidth) {
     drawAlignedSprite(
       playerSprite,
@@ -478,11 +463,12 @@ function drawPlayer() {
   } else {
     ctx.fillStyle = "#ded8ca";
     ctx.beginPath();
-    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+    ctx.arc(
+      player.x, player.y,
+      player.radius, 0, Math.PI * 2
+    );
     ctx.fill();
   }
-
-  ctx.restore();
 }
 
 function drawMonster() {
@@ -507,9 +493,9 @@ function drawMonster() {
   }
 }
 
-// ==========================================
+// =====================================
 // MAP AND FLOOR
-// ==========================================
+// =====================================
 
 function drawFloor(x, y) {
   ctx.fillStyle = "#292624";
@@ -574,9 +560,9 @@ function drawMap() {
   }
 }
 
-// ==========================================
+// =====================================
 // PORTRAITS
-// ==========================================
+// =====================================
 
 function drawAllPortraits() {
   portraits.forEach(item => {
@@ -592,7 +578,11 @@ function drawAllPortraits() {
     ctx.fillStyle = "#241c19";
     ctx.fillRect(x + 3, y + 3, 14, 20);
 
-    const skin = ["#8d7562", "#a18a71", "#655c54"][item.variant];
+    const skin = [
+      "#8d7562",
+      "#a18a71",
+      "#655c54"
+    ][item.variant];
 
     ctx.fillStyle = skin;
     ctx.beginPath();
@@ -613,9 +603,9 @@ function drawAllPortraits() {
   });
 }
 
-// ==========================================
+// =====================================
 // MIRRORS
-// ==========================================
+// =====================================
 
 function drawAllMirrors() {
   mirrors.forEach(item => {
@@ -645,9 +635,9 @@ function drawAllMirrors() {
   });
 }
 
-// ==========================================
+// =====================================
 // CLOCKS
-// ==========================================
+// =====================================
 
 function drawAllClocks() {
   clocks.forEach(item => {
@@ -682,9 +672,9 @@ function drawAllClocks() {
   });
 }
 
-// ==========================================
+// =====================================
 // CHAINS
-// ==========================================
+// =====================================
 
 function drawAllChains() {
   chains.forEach(item => {
@@ -699,20 +689,17 @@ function drawAllChains() {
       ctx.ellipse(
         x + (i % 2 ? 1 : -1),
         y + 5 + i * 6,
-        2.5,
-        4,
-        0,
-        0,
-        Math.PI * 2
+        2.5, 4, 0,
+        0, Math.PI * 2
       );
       ctx.stroke();
     }
   });
 }
 
-// ==========================================
+// =====================================
 // RUGS
-// ==========================================
+// =====================================
 
 function drawAllRugs() {
   rugs.forEach(item => {
@@ -737,15 +724,12 @@ function drawAllRugs() {
     ctx.moveTo(x + w / 2, y + 7);
     ctx.lineTo(x + w / 2, y + h - 7);
     ctx.stroke();
-
-    ctx.fillStyle = "#271113";
-    ctx.fillRect(x + w - 4, y + h - 5, 7, 5);
   });
 }
 
-// ==========================================
-// TABLES AND SHELVES
-// ==========================================
+// =====================================
+// FURNITURE
+// =====================================
 
 function drawAllFurniture() {
   furniture.forEach(item => {
@@ -782,11 +766,8 @@ function drawAllFurniture() {
       ctx.fillRect(x + 8, y + 25, 24, 3);
 
       const colors = [
-        "#71332b",
-        "#88704b",
-        "#394d40",
-        "#46364e",
-        "#76513b"
+        "#71332b", "#88704b", "#394d40",
+        "#46364e", "#76513b"
       ];
 
       for (let i = 0; i < 5; i++) {
@@ -798,9 +779,9 @@ function drawAllFurniture() {
   });
 }
 
-// ==========================================
+// =====================================
 // CHAIRS
-// ==========================================
+// =====================================
 
 function drawAllChairs() {
   chairs.forEach(item => {
@@ -829,20 +810,13 @@ function drawAllChairs() {
     ctx.lineTo(-10, -15);
     ctx.stroke();
 
-    ctx.strokeStyle = "#9b7650";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(4, -11);
-    ctx.lineTo(9, -15);
-    ctx.stroke();
-
     ctx.restore();
   });
 }
 
-// ==========================================
+// =====================================
 // CHESTS
-// ==========================================
+// =====================================
 
 function drawAllChests() {
   chests.forEach(item => {
@@ -862,14 +836,13 @@ function drawAllChests() {
     ctx.fillRect(x + 18, y + 13, 4, 9);
 
     ctx.strokeStyle = "#b08a50";
-    ctx.lineWidth = 1;
     ctx.strokeRect(x + 6, y + 9, 28, 23);
   });
 }
 
-// ==========================================
+// =====================================
 // DEBRIS
-// ==========================================
+// =====================================
 
 function drawAllDebris() {
   debris.forEach(item => {
@@ -892,15 +865,12 @@ function drawAllDebris() {
     ctx.lineTo(x + 33, y + 29);
     ctx.closePath();
     ctx.fill();
-
-    ctx.fillStyle = "#332c26";
-    ctx.fillRect(x + 5, y + 31, 5, 3);
   });
 }
 
-// ==========================================
+// =====================================
 // COBWEBS
-// ==========================================
+// =====================================
 
 function drawAllCobwebs() {
   cobwebs.forEach(web => {
@@ -928,32 +898,19 @@ function drawAllCobwebs() {
   });
 }
 
-// ==========================================
-// CURTAINS
-// ==========================================
+// =====================================
+// CURTAINS AND SYMBOLS
+// =====================================
 
 function drawAllCurtains() {
-  function curtain(x, y, side) {
-    ctx.fillStyle = "#321b1d";
+  ctx.fillStyle = "#321b1d";
+  ctx.fillRect(0, 5 * TILE, 7, 30);
+  ctx.fillRect(19 * TILE + 33, 3 * TILE, 7, 30);
 
-    if (side === "left") {
-      ctx.fillRect(x, y, 7, 30);
-      ctx.fillStyle = "#65403b";
-      ctx.fillRect(x + 2, y, 3, 25);
-    } else {
-      ctx.fillRect(x + 33, y, 7, 30);
-      ctx.fillStyle = "#65403b";
-      ctx.fillRect(x + 35, y, 3, 25);
-    }
-  }
-
-  curtain(0, 5 * TILE, "left");
-  curtain(19 * TILE, 3 * TILE, "right");
+  ctx.fillStyle = "#65403b";
+  ctx.fillRect(2, 5 * TILE, 3, 25);
+  ctx.fillRect(19 * TILE + 35, 3 * TILE, 3, 25);
 }
-
-// ==========================================
-// MYSTERIOUS SYMBOLS
-// ==========================================
 
 function drawAllSymbols() {
   function symbol(x, y) {
@@ -980,10 +937,6 @@ function drawAllSymbols() {
   symbol(16 * TILE + 20, 1 * TILE + 20);
 }
 
-// ==========================================
-// BROKEN CHANDELIER
-// ==========================================
-
 function drawChandelier() {
   const x = 10 * TILE + 20;
   const y = 10 * TILE + 20;
@@ -1005,18 +958,8 @@ function drawChandelier() {
   ctx.lineTo(x - 17, y + 6);
   ctx.moveTo(x + 10, y - 5);
   ctx.lineTo(x + 17, y + 6);
-  ctx.moveTo(x, y - 5);
-  ctx.lineTo(x + 3, y + 9);
   ctx.stroke();
-
-  ctx.fillStyle = "#75644e";
-  ctx.fillRect(x - 18, y + 7, 4, 3);
-  ctx.fillRect(x + 15, y + 8, 4, 3);
 }
-
-// ==========================================
-// DRAW ALL DECORATIONS
-// ==========================================
 
 function drawAllDecorations() {
   drawAllRugs();
@@ -1034,9 +977,9 @@ function drawAllDecorations() {
   drawAllCobwebs();
 }
 
-// ==========================================
+// =====================================
 // CANDLES
-// ==========================================
+// =====================================
 
 function candlePosition(candle) {
   return {
@@ -1047,7 +990,11 @@ function candlePosition(candle) {
 
 function drawCandle(candle) {
   const pos = candlePosition(candle);
-  const flicker = Math.sin(animationTime * 9 + candle.phase);
+
+  const flicker = Math.sin(
+    animationTime * 9 + candle.phase
+  );
+
   const flameHeight = 7 + flicker * 1.5;
 
   ctx.fillStyle = "#29201a";
@@ -1071,26 +1018,19 @@ function drawCandle(candle) {
   ctx.fillStyle = "#d66a22";
   ctx.beginPath();
   ctx.ellipse(
-    pos.x,
-    pos.y - 9,
-    3,
-    flameHeight / 2,
+    pos.x, pos.y - 9,
+    3, flameHeight / 2,
     flicker * 0.1,
-    0,
-    Math.PI * 2
+    0, Math.PI * 2
   );
   ctx.fill();
 
   ctx.fillStyle = "#ffe6a0";
   ctx.beginPath();
   ctx.ellipse(
-    pos.x,
-    pos.y - 9,
-    1.4,
-    3,
-    0,
-    0,
-    Math.PI * 2
+    pos.x, pos.y - 9,
+    1.4, 3,
+    0, 0, Math.PI * 2
   );
   ctx.fill();
 }
@@ -1099,9 +1039,9 @@ function drawAllCandles() {
   candles.forEach(drawCandle);
 }
 
-// ==========================================
+// =====================================
 // EXIT
-// ==========================================
+// =====================================
 
 function drawExit() {
   const x = 18 * TILE;
@@ -1129,9 +1069,9 @@ function drawExit() {
   }
 }
 
-// ==========================================
+// =====================================
 // PAGES
-// ==========================================
+// =====================================
 
 function drawPages() {
   pages.forEach(page => {
@@ -1198,9 +1138,9 @@ function checkPages() {
   });
 }
 
-// ==========================================
+// =====================================
 // PATHFINDING
-// ==========================================
+// =====================================
 
 function findPath(startX, startY, targetX, targetY) {
   const start = {
@@ -1279,9 +1219,9 @@ function findPath(startX, startY, targetX, targetY) {
   return [];
 }
 
-// ==========================================
-// MONSTER UPDATE
-// ==========================================
+// =====================================
+// MONSTER
+// =====================================
 
 function updateMonster(dt) {
   if (!monster.active) return;
@@ -1341,9 +1281,9 @@ function updateMonster(dt) {
   }
 }
 
-// ==========================================
-// LIGHTING: DARKNESS
-// ==========================================
+// =====================================
+// ORIGINAL SUBTLE LIGHTING
+// =====================================
 
 function eraseLight(x, y, radius, strength = 1) {
   const gradient = ctx.createRadialGradient(
@@ -1357,16 +1297,14 @@ function eraseLight(x, y, radius, strength = 1) {
   );
 
   gradient.addColorStop(
-    0.5,
+    0.55,
     `rgba(0,0,0,${strength * 0.85})`
   );
 
   gradient.addColorStop(
-    0.8,
-    `rgba(0,0,0,${strength * 0.35})`
+    1,
+    "rgba(0,0,0,0)"
   );
-
-  gradient.addColorStop(1, "rgba(0,0,0,0)");
 
   ctx.fillStyle = gradient;
   ctx.beginPath();
@@ -1377,14 +1315,16 @@ function eraseLight(x, y, radius, strength = 1) {
 function drawDarkness() {
   ctx.save();
 
+  // Darken the whole room
   ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "rgba(0,0,0,0.88)";
+  ctx.fillStyle = "rgba(0,0,0,0.94)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
+  // Remove darkness around light sources
   ctx.globalCompositeOperation = "destination-out";
 
-  // Player vision
-  const playerRadius = monster.active ? 165 : 205;
+  // Player's original small vision radius
+  const playerRadius = monster.active ? 105 : 135;
 
   eraseLight(
     player.x,
@@ -1393,130 +1333,24 @@ function drawDarkness() {
     1
   );
 
-  // Candle light openings
+  // Small candle light areas
   candles.forEach(candle => {
     const pos = candlePosition(candle);
-
-    const flicker = Math.sin(
-      animationTime * 8 + candle.phase
-    ) * 5;
 
     eraseLight(
       pos.x,
       pos.y - 8,
-      58 + flicker,
-      0.95
+      38,
+      0.9
     );
   });
 
   ctx.restore();
 }
 
-// ==========================================
-// LIGHTING: WARM GLOW
-// ==========================================
-
-function drawLightGlow() {
-  ctx.save();
-  ctx.globalCompositeOperation = "screen";
-
-  // Player warm light
-  const playerGlow = ctx.createRadialGradient(
-    player.x,
-    player.y,
-    3,
-    player.x,
-    player.y,
-    205
-  );
-
-  playerGlow.addColorStop(
-    0,
-    "rgba(255,225,175,0.38)"
-  );
-
-  playerGlow.addColorStop(
-    0.22,
-    "rgba(255,215,155,0.23)"
-  );
-
-  playerGlow.addColorStop(
-    0.5,
-    "rgba(255,195,125,0.10)"
-  );
-
-  playerGlow.addColorStop(
-    0.8,
-    "rgba(230,170,100,0.025)"
-  );
-
-  playerGlow.addColorStop(
-    1,
-    "rgba(0,0,0,0)"
-  );
-
-  ctx.fillStyle = playerGlow;
-  ctx.fillRect(
-    player.x - 205,
-    player.y - 205,
-    410,
-    410
-  );
-
-  // Candle halos
-  candles.forEach(candle => {
-    const pos = candlePosition(candle);
-
-    const flicker = Math.sin(
-      animationTime * 8 + candle.phase
-    ) * 4;
-
-    const radius = 65 + flicker;
-
-    const candleGlow = ctx.createRadialGradient(
-      pos.x,
-      pos.y - 8,
-      2,
-      pos.x,
-      pos.y - 8,
-      radius
-    );
-
-    candleGlow.addColorStop(
-      0,
-      "rgba(255,190,90,0.38)"
-    );
-
-    candleGlow.addColorStop(
-      0.35,
-      "rgba(255,145,55,0.16)"
-    );
-
-    candleGlow.addColorStop(
-      0.7,
-      "rgba(255,120,35,0.045)"
-    );
-
-    candleGlow.addColorStop(
-      1,
-      "rgba(255,100,20,0)"
-    );
-
-    ctx.fillStyle = candleGlow;
-    ctx.fillRect(
-      pos.x - radius,
-      pos.y - radius - 8,
-      radius * 2,
-      radius * 2
-    );
-  });
-
-  ctx.restore();
-}
-
-// ==========================================
+// =====================================
 // MONSTER WARNING
-// ==========================================
+// =====================================
 
 function drawMonsterWarning() {
   if (!monster.active) return;
@@ -1534,7 +1368,7 @@ function drawMonsterWarning() {
   );
 
   const pulse =
-    0.035 + Math.sin(animationTime * 5) * 0.02;
+    0.025 + Math.sin(animationTime * 5) * 0.012;
 
   ctx.fillStyle =
     `rgba(115,0,0,${intensity * pulse})`;
@@ -1542,9 +1376,9 @@ function drawMonsterWarning() {
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
-// ==========================================
+// =====================================
 // VIGNETTE
-// ==========================================
+// =====================================
 
 function drawVignette() {
   const gradient = ctx.createRadialGradient(
@@ -1556,23 +1390,16 @@ function drawVignette() {
     490
   );
 
-  gradient.addColorStop(
-    0,
-    "rgba(0,0,0,0)"
-  );
-
-  gradient.addColorStop(
-    1,
-    "rgba(0,0,0,0.42)"
-  );
+  gradient.addColorStop(0, "rgba(0,0,0,0)");
+  gradient.addColorStop(1, "rgba(0,0,0,0.42)");
 
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
-// ==========================================
+// =====================================
 // WIN / LOSE
-// ==========================================
+// =====================================
 
 function endGame(won) {
   if (gameEnded) return;
@@ -1617,28 +1444,23 @@ function checkExit() {
   }
 }
 
-// ==========================================
+// =====================================
 // DRAW GAME
-// ==========================================
+// =====================================
 
 function drawGame() {
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
-  // Draw the environment
   drawMap();
   drawAllDecorations();
 
-  // Draw objectives
   drawExit();
   drawPages();
 
-  // Darkness layer
+  // Darkness and original subtle light
   drawDarkness();
 
-  // Light added over the darkness
-  drawLightGlow();
-
-  // Characters above darkness and glow
+  // Characters
   if (monster.active) {
     drawMonster();
   }
@@ -1653,9 +1475,9 @@ function drawGame() {
   drawVignette();
 }
 
-// ==========================================
+// =====================================
 // UPDATE
-// ==========================================
+// =====================================
 
 function update(dt) {
   if (!gameRunning || gameEnded) return;
@@ -1668,9 +1490,9 @@ function update(dt) {
   checkExit();
 }
 
-// ==========================================
+// =====================================
 // GAME LOOP
-// ==========================================
+// =====================================
 
 function gameLoop(timestamp) {
   const dt = Math.min(
@@ -1680,7 +1502,7 @@ function gameLoop(timestamp) {
 
   lastTime = timestamp;
 
-  // No world rendering behind the start menu
+  // Nothing is drawn behind the start menu
   if (gameRunning && !gameEnded) {
     update(dt);
     drawGame();
@@ -1689,9 +1511,9 @@ function gameLoop(timestamp) {
   requestAnimationFrame(gameLoop);
 }
 
-// ==========================================
-// RESET
-// ==========================================
+// =====================================
+// RESET GAME
+// =====================================
 
 function resetGame() {
   player.x = 60;
@@ -1746,13 +1568,12 @@ function resetGame() {
 
   lastTime = performance.now();
 
-  // Draw immediately after starting
   drawGame();
 }
 
-// ==========================================
+// =====================================
 // START MENU
-// ==========================================
+// =====================================
 
 if (menuTitle) {
   menuTitle.textContent = "THE WHISPERING HALL";
@@ -1768,7 +1589,7 @@ if (startButton) {
   startButton.addEventListener("click", resetGame);
 }
 
-// Keep the canvas empty until the player starts
+// Keep the game world invisible in the menu
 ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
 requestAnimationFrame(gameLoop);
