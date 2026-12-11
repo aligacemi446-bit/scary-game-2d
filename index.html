@@ -2,48 +2,47 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>The Whispering Hall</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08070a">
+  <title>The Whispering Hall</title>
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-    <!-- Page counter -->
-    <div id="pages">Pages: 0/3</div>
+  <main id="game">
+    <header id="hud">
+      <div class="game-logo">THE WHISPERING HALL</div>
+      <div id="pages">PAGES <span>0 / 3</span></div>
+      <div id="status">FIND THE LOST PAGES</div>
+    </header>
 
-    <!-- Game canvas -->
-    <canvas id="gameCanvas" width="800" height="520"></canvas>
+    <section id="game-area">
+      <canvas id="gameCanvas" width="800" height="520">
+        Your browser does not support Canvas.
+      </canvas>
 
-    <!-- Main menu -->
-    <div id="menu">
+      <div id="menu">
         <div class="menu-content">
-
-            <p class="subtitle">A DARKNESS IS WAITING</p>
-
-            <h1 id="menuTitle">THE WHISPERING HALL</h1>
-
-            <p id="menuText">
-                Find the lost pages.
-                Something is watching you...
-            </p>
-
-            <button id="startButton">
-                ENTER THE HOUSE
-            </button>
-
-            <p class="controls">
-                WASD / ARROW KEYS TO MOVE
-            </p>
-
+          <div class="eyebrow">AN UNKNOWN PRESENCE</div>
+          <h1 id="menuTitle">THE WHISPERING<br>HALL</h1>
+          <div class="red-line"></div>
+          <p id="menuText">
+            Three pages are hidden inside this house.
+            Find them before something finds you.
+          </p>
+          <button id="startButton">ENTER THE HOUSE</button>
+          <p class="controls">W A S D &nbsp; OR &nbsp; ARROW KEYS TO MOVE</p>
         </div>
-    </div>
+      </div>
+    </section>
 
-    <!-- Game script -->
-    <script src="game.js"></script>
+    <footer id="footer">
+      <span>CHAPTER 01 — THE ABANDONED HOUSE</span>
+      <span>DON'T TRUST THE DARKNESS</span>
+    </footer>
+  </main>
 
+  <script src="game.js"></script>
 </body>
 </html>
