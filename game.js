@@ -1213,50 +1213,40 @@ function updateMonster(dt) {
 // DARK CASTLE + PURE WHITE PLAYER LIGHT
 // =====================================
 
+
 function drawDarkness() {
   ctx.save();
 
-  // Keep the entire castle very dark.
-  ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "rgba(0,0,0,0.91)";
+  const radius = monster.active ? 155 : 190;
+
+  // ظلام متدرج حول اللاعب
+  const darkness = ctx.createRadialGradient(
+    player.x, player.y, 15,
+    player.x, player.y, radius
+  );
+
+  darkness.addColorStop(0, "rgba(0,0,0,0.04)");
+  darkness.addColorStop(0.25, "rgba(0,0,0,0.12)");
+  darkness.addColorStop(0.50, "rgba(0,0,0,0.38)");
+  darkness.addColorStop(0.75, "rgba(0,0,0,0.72)");
+  darkness.addColorStop(1, "rgba(0,0,0,0.96)");
+
+  ctx.fillStyle = darkness;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // Cut a soft vision area around the player.
-  ctx.globalCompositeOperation = "destination-out";
-
-  const playerRadius = monster.active ? 125 : 155;
-  const vision = ctx.createRadialGradient(
-    player.x, player.y, 8,
-    player.x, player.y, playerRadius
-  );
-
-  vision.addColorStop(0, "rgba(0,0,0,1)");
-  vision.addColorStop(0.62, "rgba(0,0,0,0.96)");
-  vision.addColorStop(0.86, "rgba(0,0,0,0.55)");
-  vision.addColorStop(1, "rgba(0,0,0,0)");
-
-  ctx.fillStyle = vision;
-  ctx.beginPath();
-  ctx.arc(player.x, player.y, playerRadius, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Pure white soft light around the player.
-  ctx.globalCompositeOperation = "source-over";
-
-  const whiteGlow = ctx.createRadialGradient(
+  // إضاءة بيضاء ناعمة حول اللاعب
+  const whiteLight = ctx.createRadialGradient(
     player.x, player.y, 5,
-    player.x, player.y, playerRadius * 0.92
+    player.x, player.y, radius * 0.78
   );
 
-  whiteGlow.addColorStop(0, "rgba(255,255,255,0.19)");
-  whiteGlow.addColorStop(0.42, "rgba(255,255,255,0.12)");
-  whiteGlow.addColorStop(0.72, "rgba(255,255,255,0.045)");
-  whiteGlow.addColorStop(1, "rgba(255,255,255,0)");
+  whiteLight.addColorStop(0, "rgba(255,255,255,0.13)");
+  whiteLight.addColorStop(0.35, "rgba(255,255,255,0.09)");
+  whiteLight.addColorStop(0.70, "rgba(255,255,255,0.035)");
+  whiteLight.addColorStop(1, "rgba(255,255,255,0)");
 
-  ctx.fillStyle = whiteGlow;
-  ctx.beginPath();
-  ctx.arc(player.x, player.y, playerRadius * 0.92, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillStyle = whiteLight;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   ctx.restore();
 }
