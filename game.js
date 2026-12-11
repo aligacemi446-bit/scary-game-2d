@@ -75,22 +75,15 @@ function getFrameBounds(image, fw, fh) {
 
         tctx.drawImage(
           image,
-          col * fw,
-          row * fh,
-          fw,
-          fh,
-          0,
-          0,
-          fw,
-          fh
+          col * fw, row * fh,
+          fw, fh,
+          0, 0, fw, fh
         );
 
         const data = tctx.getImageData(0, 0, fw, fh).data;
 
-        let minX = fw;
-        let minY = fh;
-        let maxX = -1;
-        let maxY = -1;
+        let minX = fw, minY = fh;
+        let maxX = -1, maxY = -1;
 
         for (let y = 0; y < fh; y++) {
           for (let x = 0; x < fw; x++) {
@@ -105,20 +98,19 @@ function getFrameBounds(image, fw, fh) {
           }
         }
 
-        if (maxX < 0) {
-          bounds.push({ x: 0, y: 0, w: fw, h: fh });
-        } else {
-          bounds.push({
-            x: minX,
-            y: minY,
-            w: maxX - minX + 1,
-            h: maxY - minY + 1
-          });
-        }
+        bounds.push(maxX < 0
+          ? { x: 0, y: 0, w: fw, h: fh }
+          : {
+              x: minX,
+              y: minY,
+              w: maxX - minX + 1,
+              h: maxY - minY + 1
+            }
+        );
       }
     }
   } catch (error) {
-    console.warn("Sprite frame inspection failed:", error);
+    console.warn("Sprite bounds unavailable:", error);
 
     for (let i = 0; i < 16; i++) {
       bounds.push({ x: 0, y: 0, w: fw, h: fh });
@@ -240,6 +232,54 @@ const furniture = [
   { x: 8, y: 11, type: "table" }
 ];
 
+const portraits = [
+  { x: 4, y: 1, variant: 0 },
+  { x: 11, y: 1, variant: 1 },
+  { x: 4, y: 5, variant: 2 },
+  { x: 15, y: 5, variant: 0 },
+  { x: 5, y: 9, variant: 1 }
+];
+
+const mirrors = [
+  { x: 10, y: 3 },
+  { x: 17, y: 7 }
+];
+
+const clocks = [
+  { x: 6, y: 3 },
+  { x: 12, y: 9 }
+];
+
+const chains = [
+  { x: 1, y: 3 },
+  { x: 18, y: 5 },
+  { x: 6, y: 9 }
+];
+
+const rugs = [
+  { x: 3, y: 7, w: 2, h: 1 },
+  { x: 10, y: 11, w: 3, h: 1 },
+  { x: 14, y: 3, w: 2, h: 1 }
+];
+
+const chests = [
+  { x: 4, y: 11 },
+  { x: 17, y: 11 }
+];
+
+const chairs = [
+  { x: 6, y: 7, angle: 0.2 },
+  { x: 11, y: 5, angle: -0.3 }
+];
+
+const debris = [
+  { x: 1, y: 8 },
+  { x: 6, y: 5 },
+  { x: 12, y: 7 },
+  { x: 16, y: 10 },
+  { x: 9, y: 9 }
+];
+
 const cobwebs = [
   { x: 0, y: 0 },
   { x: 19, y: 0 },
@@ -353,7 +393,7 @@ function updatePlayer(dt) {
 }
 
 // ==========================================
-// SPRITE DRAWING
+// SPRITES
 // ==========================================
 
 function drawAlignedSprite(
@@ -384,12 +424,10 @@ function drawAlignedSprite(
     image,
     (index % 4) * fw + b.x,
     Math.floor(index / 4) * fh + b.y,
-    b.w,
-    b.h,
+    b.w, b.h,
     x - dw / 2,
     y - dh,
-    dw,
-    dh
+    dw, dh
   );
 }
 
@@ -438,24 +476,26 @@ function drawMonster() {
 }
 
 // ==========================================
-// MAP
+// MAP AND FLOOR
 // ==========================================
 
 function drawFloor(x, y) {
   ctx.fillStyle = "#292624";
   ctx.fillRect(x, y, TILE, TILE);
 
-  ctx.strokeStyle = "rgba(0,0,0,0.17)";
+  ctx.strokeStyle = "rgba(0,0,0,0.2)";
   ctx.strokeRect(x, y, TILE, TILE);
 
-  ctx.fillStyle = "rgba(0,0,0,0.12)";
+  ctx.fillStyle = "rgba(0,0,0,0.15)";
   ctx.fillRect(x + 7, y + 8, 2, 2);
   ctx.fillRect(x + 29, y + 27, 3, 2);
 
   const seed = Math.floor(x * 7 + y * 13);
 
   if (seed % 9 === 0) {
-    ctx.strokeStyle = "rgba(9,8,8,0.45)";
+    ctx.strokeStyle = "rgba(8,7,7,0.65)";
+    ctx.lineWidth = 1;
+
     ctx.beginPath();
     ctx.moveTo(x + 8, y + 15);
     ctx.lineTo(x + 15, y + 21);
@@ -471,14 +511,14 @@ function drawWall(x, y) {
   ctx.fillStyle = "#302b27";
   ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
 
-  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
   ctx.fillRect(x + 4, y + 29, TILE - 8, 5);
 
   ctx.strokeStyle = "rgba(0,0,0,0.5)";
   ctx.strokeRect(x, y, TILE, TILE);
 
   if ((x + y) % 5 === 0) {
-    ctx.strokeStyle = "rgba(8,7,7,0.4)";
+    ctx.strokeStyle = "rgba(8,7,7,0.5)";
     ctx.beginPath();
     ctx.moveTo(x + 10, y + 9);
     ctx.lineTo(x + 14, y + 18);
@@ -503,7 +543,187 @@ function drawMap() {
 }
 
 // ==========================================
-// FURNITURE
+// OLD PORTRAITS
+// ==========================================
+
+function drawPortrait(item) {
+  const x = item.x * TILE + 8;
+  const y = item.y * TILE + 5;
+
+  ctx.save();
+
+  ctx.fillStyle = "#110d0b";
+  ctx.fillRect(x - 2, y - 2, 24, 30);
+
+  ctx.fillStyle = "#785637";
+  ctx.fillRect(x, y, 20, 26);
+
+  ctx.fillStyle = "#241c19";
+  ctx.fillRect(x + 3, y + 3, 14, 20);
+
+  // Painted face
+  ctx.fillStyle = ["#8d7562", "#a18a71", "#655c54"][item.variant];
+  ctx.beginPath();
+  ctx.ellipse(x + 10, y + 10, 5, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair / shadow
+  ctx.fillStyle = "#171313";
+  ctx.beginPath();
+  ctx.arc(x + 10, y + 7, 6, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#211a18";
+  ctx.fillRect(x + 5, y + 16, 10, 6);
+
+  ctx.fillStyle = "#c3a16b";
+  ctx.fillRect(x + 1, y + 1, 2, 24);
+  ctx.fillRect(x + 18, y + 1, 2, 24);
+
+  ctx.restore();
+}
+
+function drawAllPortraits() {
+  portraits.forEach(drawPortrait);
+}
+
+// ==========================================
+// MIRRORS
+// ==========================================
+
+function drawMirror(item) {
+  const x = item.x * TILE;
+  const y = item.y * TILE;
+
+  ctx.fillStyle = "#211811";
+  ctx.fillRect(x + 8, y + 3, 24, 34);
+
+  ctx.fillStyle = "#987348";
+  ctx.fillRect(x + 10, y + 5, 20, 30);
+
+  ctx.fillStyle = "#394044";
+  ctx.fillRect(x + 12, y + 7, 16, 26);
+
+  ctx.strokeStyle = "rgba(180,190,190,0.65)";
+  ctx.lineWidth = 1;
+
+  ctx.beginPath();
+  ctx.moveTo(x + 15, y + 10);
+  ctx.lineTo(x + 22, y + 19);
+  ctx.lineTo(x + 18, y + 25);
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(190,200,200,0.35)";
+  ctx.fillRect(x + 14, y + 10, 3, 8);
+}
+
+function drawAllMirrors() {
+  mirrors.forEach(drawMirror);
+}
+
+// ==========================================
+// OLD CLOCKS
+// ==========================================
+
+function drawClock(item) {
+  const x = item.x * TILE + 20;
+  const y = item.y * TILE + 20;
+
+  ctx.fillStyle = "#17100b";
+  ctx.beginPath();
+  ctx.arc(x, y, 13, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#9c7948";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, 11, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#cbb88e";
+  ctx.beginPath();
+  ctx.arc(x, y, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#302319";
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y - 5);
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + 4, y + 2);
+  ctx.stroke();
+}
+
+function drawAllClocks() {
+  clocks.forEach(drawClock);
+}
+
+// ==========================================
+// CHAINS
+// ==========================================
+
+function drawChain(item) {
+  const x = item.x * TILE + 20;
+  const y = item.y * TILE;
+
+  ctx.strokeStyle = "#554d43";
+  ctx.lineWidth = 2;
+
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.ellipse(
+      x + (i % 2 ? 1 : -1),
+      y + 5 + i * 6,
+      2.5, 4, 0, 0, Math.PI * 2
+    );
+    ctx.stroke();
+  }
+}
+
+function drawAllChains() {
+  chains.forEach(drawChain);
+}
+
+// ==========================================
+// RUGS
+// ==========================================
+
+function drawRug(item) {
+  const x = item.x * TILE;
+  const y = item.y * TILE;
+  const w = item.w * TILE;
+  const h = item.h * TILE;
+
+  ctx.fillStyle = "#3c1719";
+  ctx.fillRect(x, y, w, h);
+
+  ctx.strokeStyle = "#8c6344";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
+
+  ctx.strokeStyle = "#6d4531";
+  ctx.lineWidth = 1;
+
+  ctx.beginPath();
+  ctx.moveTo(x + 8, y + h / 2);
+  ctx.lineTo(x + w - 8, y + h / 2);
+  ctx.moveTo(x + w / 2, y + 7);
+  ctx.lineTo(x + w / 2, y + h - 7);
+  ctx.stroke();
+
+  // Torn rug edge
+  ctx.fillStyle = "#271113";
+  ctx.fillRect(x + w - 4, y + h - 5, 7, 5);
+}
+
+function drawAllRugs() {
+  rugs.forEach(drawRug);
+}
+
+// ==========================================
+// TABLES AND SHELVES
 // ==========================================
 
 function drawFurniture(item) {
@@ -524,6 +744,7 @@ function drawFurniture(item) {
     ctx.fillRect(x + 9, y + 32, 4, 6);
     ctx.fillRect(x + 28, y + 32, 4, 6);
 
+    // Small book
     ctx.fillStyle = "#672b28";
     ctx.fillRect(x + 17, y + 9, 10, 6);
   }
@@ -557,6 +778,113 @@ function drawAllFurniture() {
 }
 
 // ==========================================
+// BROKEN CHAIRS
+// ==========================================
+
+function drawChair(item) {
+  const x = item.x * TILE + 20;
+  const y = item.y * TILE + 20;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(item.angle);
+
+  ctx.fillStyle = "#382317";
+  ctx.fillRect(-9, -8, 18, 15);
+
+  ctx.fillStyle = "#68432a";
+  ctx.fillRect(-10, -12, 20, 5);
+
+  ctx.strokeStyle = "#1b100b";
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+  ctx.moveTo(-8, 6);
+  ctx.lineTo(-11, 13);
+  ctx.moveTo(8, 6);
+  ctx.lineTo(11, 13);
+  ctx.moveTo(-8, -7);
+  ctx.lineTo(-10, -15);
+  ctx.stroke();
+
+  // Broken side
+  ctx.strokeStyle = "#9b7650";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(4, -11);
+  ctx.lineTo(9, -15);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawAllChairs() {
+  chairs.forEach(drawChair);
+}
+
+// ==========================================
+// OLD CHESTS
+// ==========================================
+
+function drawChest(item) {
+  const x = item.x * TILE;
+  const y = item.y * TILE;
+
+  ctx.fillStyle = "#24160e";
+  ctx.fillRect(x + 5, y + 13, 30, 20);
+
+  ctx.fillStyle = "#694327";
+  ctx.fillRect(x + 6, y + 9, 28, 14);
+
+  ctx.fillStyle = "#3d2618";
+  ctx.fillRect(x + 6, y + 19, 28, 13);
+
+  ctx.fillStyle = "#a17b46";
+  ctx.fillRect(x + 18, y + 13, 4, 9);
+
+  ctx.strokeStyle = "#b08a50";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 6, y + 9, 28, 23);
+}
+
+function drawAllChests() {
+  chests.forEach(drawChest);
+}
+
+// ==========================================
+// RUBBLE AND STONES
+// ==========================================
+
+function drawDebris(item) {
+  const x = item.x * TILE;
+  const y = item.y * TILE;
+
+  ctx.fillStyle = "#5a5148";
+
+  ctx.beginPath();
+  ctx.moveTo(x + 8, y + 27);
+  ctx.lineTo(x + 14, y + 17);
+  ctx.lineTo(x + 20, y + 28);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#777064";
+  ctx.beginPath();
+  ctx.moveTo(x + 23, y + 24);
+  ctx.lineTo(x + 30, y + 19);
+  ctx.lineTo(x + 33, y + 29);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#332c26";
+  ctx.fillRect(x + 5, y + 31, 5, 3);
+}
+
+function drawAllDebris() {
+  debris.forEach(drawDebris);
+}
+
+// ==========================================
 // COBWEBS
 // ==========================================
 
@@ -564,7 +892,7 @@ function drawCobweb(web) {
   const x = web.x * TILE;
   const y = web.y * TILE;
 
-  ctx.strokeStyle = "rgba(190,180,160,0.25)";
+  ctx.strokeStyle = "rgba(190,180,160,0.28)";
   ctx.lineWidth = 0.8;
 
   ctx.beginPath();
@@ -586,6 +914,113 @@ function drawCobweb(web) {
 
 function drawAllCobwebs() {
   cobwebs.forEach(drawCobweb);
+}
+
+// ==========================================
+// CURTAINS
+// ==========================================
+
+function drawCurtain(x, y, side) {
+  ctx.fillStyle = "#321b1d";
+
+  if (side === "left") {
+    ctx.fillRect(x, y, 7, 30);
+  } else {
+    ctx.fillRect(x + 33, y, 7, 30);
+  }
+
+  ctx.fillStyle = "#65403b";
+
+  if (side === "left") {
+    ctx.fillRect(x + 2, y, 3, 25);
+  } else {
+    ctx.fillRect(x + 35, y, 3, 25);
+  }
+}
+
+function drawAllCurtains() {
+  drawCurtain(0, 5 * TILE, "left");
+  drawCurtain(19 * TILE, 3 * TILE, "right");
+}
+
+// ==========================================
+// MYSTERIOUS SYMBOLS
+// ==========================================
+
+function drawSymbol(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.strokeStyle = "rgba(115,75,48,0.75)";
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 10, 0, Math.PI * 2);
+  ctx.moveTo(-7, -7);
+  ctx.lineTo(7, 7);
+  ctx.moveTo(7, -7);
+  ctx.lineTo(-7, 7);
+  ctx.moveTo(0, -14);
+  ctx.lineTo(0, 14);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawAllSymbols() {
+  drawSymbol(6 * TILE + 20, 9 * TILE + 20);
+  drawSymbol(16 * TILE + 20, 1 * TILE + 20);
+}
+
+// ==========================================
+// BROKEN CHANDELIER
+// ==========================================
+
+function drawChandelier() {
+  const x = 10 * TILE + 20;
+  const y = 10 * TILE + 20;
+
+  ctx.strokeStyle = "#594832";
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(x, y - 18);
+  ctx.lineTo(x, y - 8);
+  ctx.stroke();
+
+  ctx.fillStyle = "#4a3724";
+  ctx.fillRect(x - 13, y - 7, 26, 4);
+
+  ctx.strokeStyle = "#9b7545";
+  ctx.beginPath();
+  ctx.moveTo(x - 10, y - 5);
+  ctx.lineTo(x - 17, y + 6);
+  ctx.moveTo(x + 10, y - 5);
+  ctx.lineTo(x + 17, y + 6);
+  ctx.moveTo(x, y - 5);
+  ctx.lineTo(x + 3, y + 9);
+  ctx.stroke();
+
+  // Broken pieces
+  ctx.fillStyle = "#75644e";
+  ctx.fillRect(x - 18, y + 7, 4, 3);
+  ctx.fillRect(x + 15, y + 8, 4, 3);
+}
+
+function drawAllDecorations() {
+  drawAllRugs();
+  drawAllDebris();
+  drawAllFurniture();
+  drawAllChairs();
+  drawAllChests();
+  drawAllPortraits();
+  drawAllMirrors();
+  drawAllClocks();
+  drawAllChains();
+  drawAllCurtains();
+  drawAllSymbols();
+  drawChandelier();
+  drawAllCobwebs();
 }
 
 // ==========================================
@@ -698,7 +1133,6 @@ function drawPages() {
     ctx.fillRect(-7, -9, 14, 18);
 
     ctx.shadowBlur = 0;
-
     ctx.strokeStyle = "#79694c";
     ctx.strokeRect(-7, -9, 14, 18);
 
@@ -806,7 +1240,6 @@ function findPath(startX, startY, targetX, targetY) {
       ) continue;
 
       const nextKey = key(nx, ny);
-
       if (visited.has(nextKey)) continue;
 
       visited.add(nextKey);
@@ -899,22 +1332,15 @@ function eraseLight(x, y, radius, strength = 1) {
 function drawDarkness() {
   ctx.save();
 
-  // Draw a dark layer over the entire game world.
   ctx.globalCompositeOperation = "source-over";
   ctx.fillStyle = "rgba(0,0,0,0.94)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // Erase the darkness around the player and candles.
   ctx.globalCompositeOperation = "destination-out";
 
   const playerRadius = monster.active ? 125 : 165;
 
-  eraseLight(
-    player.x,
-    player.y,
-    playerRadius,
-    1
-  );
+  eraseLight(player.x, player.y, playerRadius, 1);
 
   candles.forEach(candle => {
     const pos = candlePosition(candle);
@@ -922,12 +1348,7 @@ function drawDarkness() {
       animationTime * 8 + candle.phase
     ) * 5;
 
-    eraseLight(
-      pos.x,
-      pos.y - 8,
-      48 + flicker,
-      0.85
-    );
+    eraseLight(pos.x, pos.y - 8, 48 + flicker, 0.85);
   });
 
   ctx.restore();
@@ -1021,25 +1442,26 @@ function checkExit() {
 function drawGame() {
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
+  // Draw environment
   drawMap();
-  drawAllFurniture();
-  drawAllCobwebs();
-
+  drawAllDecorations();
   drawExit();
   drawPages();
 
+  // Darkness and light
+  drawDarkness();
+
+  // Characters must be drawn ABOVE darkness
   if (monster.active) {
     drawMonster();
   }
 
   drawPlayer();
 
-  // Darkness must be drawn after the world.
-  drawDarkness();
-
-  // Draw candle flames on top of the darkness.
+  // Candle bodies and flames
   drawAllCandles();
 
+  // Atmosphere
   drawMonsterWarning();
   drawVignette();
 }
@@ -1071,7 +1493,7 @@ function gameLoop(timestamp) {
 
   lastTime = timestamp;
 
-  // Do not draw the game behind the starting menu.
+  // Do not draw the world behind the start menu.
   if (gameRunning && !gameEnded) {
     update(dt);
     drawGame();
@@ -1101,7 +1523,9 @@ function resetGame() {
   monster.path = [];
   monster.pathTimer = 0;
 
-  pages.forEach(page => page.found = false);
+  pages.forEach(page => {
+    page.found = false;
+  });
 
   collectedPages = 0;
   animationTime = 0;
@@ -1161,7 +1585,5 @@ if (startButton) {
   startButton.textContent = "START GAME";
 }
 
-// Keep the canvas blank until the player starts.
 ctx.clearRect(0, 0, WIDTH, HEIGHT);
-
 requestAnimationFrame(gameLoop);
