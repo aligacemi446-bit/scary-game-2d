@@ -1,4 +1,3 @@
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -218,16 +217,6 @@ let animationTime = 0;
 // =====================================
 // DECORATIONS
 // =====================================
-
-const candles = [
-  { x: 3, y: 1, phase: 0.2 },
-  { x: 12, y: 1, phase: 1.3 },
-  { x: 2, y: 5, phase: 2.1 },
-  { x: 10, y: 7, phase: 0.8 },
-  { x: 16, y: 8, phase: 2.7 },
-  { x: 5, y: 11, phase: 1.8 },
-  { x: 14, y: 11, phase: 0.5 }
-];
 
 const furniture = [
   { x: 5, y: 1, type: "table" },
@@ -978,68 +967,6 @@ function drawAllDecorations() {
 }
 
 // =====================================
-// CANDLES
-// =====================================
-
-function candlePosition(candle) {
-  return {
-    x: candle.x * TILE + TILE / 2,
-    y: candle.y * TILE + TILE / 2
-  };
-}
-
-function drawCandle(candle) {
-  const pos = candlePosition(candle);
-
-  const flicker = Math.sin(
-    animationTime * 9 + candle.phase
-  );
-
-  const flameHeight = 7 + flicker * 1.5;
-
-  ctx.fillStyle = "#29201a";
-  ctx.fillRect(pos.x - 5, pos.y + 5, 10, 5);
-
-  ctx.fillStyle = "#8a673e";
-  ctx.fillRect(pos.x - 4, pos.y + 3, 8, 3);
-
-  ctx.fillStyle = "#c5b99a";
-  ctx.fillRect(pos.x - 3, pos.y - 4, 6, 10);
-
-  ctx.fillStyle = "#e1d2ad";
-  ctx.fillRect(pos.x - 2, pos.y - 4, 2, 8);
-
-  ctx.strokeStyle = "#21150f";
-  ctx.beginPath();
-  ctx.moveTo(pos.x, pos.y - 4);
-  ctx.lineTo(pos.x, pos.y - 7);
-  ctx.stroke();
-
-  ctx.fillStyle = "#d66a22";
-  ctx.beginPath();
-  ctx.ellipse(
-    pos.x, pos.y - 9,
-    3, flameHeight / 2,
-    flicker * 0.1,
-    0, Math.PI * 2
-  );
-  ctx.fill();
-
-  ctx.fillStyle = "#ffe6a0";
-  ctx.beginPath();
-  ctx.ellipse(
-    pos.x, pos.y - 9,
-    1.4, 3,
-    0, 0, Math.PI * 2
-  );
-  ctx.fill();
-}
-
-function drawAllCandles() {
-  candles.forEach(drawCandle);
-}
-
-// =====================================
 // EXIT
 // =====================================
 
@@ -1282,7 +1209,7 @@ function updateMonster(dt) {
 }
 
 // =====================================
-// ORIGINAL SUBTLE LIGHTING
+// WHITE LIGHTING
 // =====================================
 
 function eraseLight(x, y, radius, strength = 1) {
@@ -1312,19 +1239,50 @@ function eraseLight(x, y, radius, strength = 1) {
   ctx.fill();
 }
 
+function drawWhiteGlow(x, y, radius) {
+  const gradient = ctx.createRadialGradient(
+    x, y, 4,
+    x, y, radius
+  );
+
+  gradient.addColorStop(
+    0,
+    "rgba(255,255,255,0.13)"
+  );
+
+  gradient.addColorStop(
+    0.35,
+    "rgba(255,255,255,0.08)"
+  );
+
+  gradient.addColorStop(
+    0.7,
+    "rgba(255,255,255,0.025)"
+  );
+
+  gradient.addColorStop(
+    1,
+    "rgba(255,255,255,0)"
+  );
+
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawDarkness() {
   ctx.save();
 
-  // Darken the whole room
+  // Soft darkness across the entire map
   ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "rgba(0,0,0,0.94)";
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // Remove darkness around light sources
+  // Clear a wide area around the player
   ctx.globalCompositeOperation = "destination-out";
 
-  // Player's original small vision radius
-  const playerRadius = monster.active ? 105 : 135;
+  const playerRadius = monster.active ? 175 : 205;
 
   eraseLight(
     player.x,
@@ -1333,17 +1291,14 @@ function drawDarkness() {
     1
   );
 
-  // Small candle light areas
-  candles.forEach(candle => {
-    const pos = candlePosition(candle);
+  // Add a soft neutral white glow
+  ctx.globalCompositeOperation = "screen";
 
-    eraseLight(
-      pos.x,
-      pos.y - 8,
-      38,
-      0.9
-    );
-  });
+  drawWhiteGlow(
+    player.x,
+    player.y,
+    playerRadius + 35
+  );
 
   ctx.restore();
 }
@@ -1391,7 +1346,7 @@ function drawVignette() {
   );
 
   gradient.addColorStop(0, "rgba(0,0,0,0)");
-  gradient.addColorStop(1, "rgba(0,0,0,0.42)");
+  gradient.addColorStop(1, "rgba(0,0,0,0.28)");
 
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -1457,7 +1412,7 @@ function drawGame() {
   drawExit();
   drawPages();
 
-  // Darkness and original subtle light
+  // Apply the new white lighting
   drawDarkness();
 
   // Characters
@@ -1466,9 +1421,6 @@ function drawGame() {
   }
 
   drawPlayer();
-
-  // Candle bodies and flames
-  drawAllCandles();
 
   // Final atmosphere
   drawMonsterWarning();
