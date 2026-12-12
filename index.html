@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,39 +7,65 @@
   <title>The Whispering Hall</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
 
+<body>
   <main id="game">
+
     <header id="hud">
       <div class="game-logo">THE WHISPERING HALL</div>
-      <div id="pages">PAGES <span>0 / 3</span></div>
+
+      <div id="pages">
+        PAGES <span>0 / 3</span>
+      </div>
+
       <div id="status">FIND THE LOST PAGES</div>
     </header>
 
     <section id="game-area">
+
       <canvas id="gameCanvas" width="800" height="520">
         Your browser does not support Canvas.
       </canvas>
 
       <div id="menu">
         <div class="menu-content">
+
           <div class="eyebrow">AN UNKNOWN PRESENCE</div>
-          <h1 id="menuTitle">THE WHISPERING<br>HALL</h1>
+
+          <h1 id="menuTitle">
+            THE WHISPERING<br>HALL
+          </h1>
+
           <div class="red-line"></div>
+
           <p id="menuText">
-            Three pages are hidden inside this house.
-            Find them before something finds you.
+            Five places. Five mysteries.
+            Find the way out before the darkness finds you.
           </p>
-          <button id="startButton">ENTER THE HOUSE</button>
-          <p class="controls">W A S D &nbsp; OR &nbsp; ARROW KEYS TO MOVE</p>
+
+          <button id="startButton">
+            ENTER THE HOUSE
+          </button>
+
+          <p class="controls">
+            W A S D OR ARROW KEYS TO MOVE
+            <br>
+            PRESS E NEAR SYMBOLS TO ACTIVATE THEM
+          </p>
+
         </div>
       </div>
+
     </section>
 
     <footer id="footer">
-      <span>CHAPTER 01 — THE ABANDONED HOUSE</span>
+      <span id="chapterLabel">
+        CHAPTER 01 — THE ABANDONED MANSION
+      </span>
+
       <span>DON'T TRUST THE DARKNESS</span>
     </footer>
+
   </main>
 
   <script src="game.js"></script>
