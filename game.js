@@ -1,6 +1,7 @@
 
 
 
+
 // ======================================================
 // THE WHISPERING HALL
 // FIVE CHAPTERS - PALACE EDITION
@@ -58,6 +59,14 @@ const translations = {
     "BACK": ["رجوع", "BACK", "RETOUR"],
     "⚙  GAME SETTINGS": ["⚙  إعدادات اللعبة", "⚙  GAME SETTINGS", "⚙  PARAMÈTRES DU JEU"],
     "CHANGE DEVICE": ["تغيير الجهاز", "CHANGE DEVICE", "CHANGER D'APPAREIL"],
+    "CHANGE CHARACTER": ["تغيير الشخصية", "CHANGE CHARACTER", "CHANGER DE PERSONNAGE"],
+    "CHOOSE YOUR CHARACTER": ["اختر شخصيتك", "CHOOSE YOUR CHARACTER", "CHOISISSEZ VOTRE PERSONNAGE"],
+    "ORIGINAL BOY": ["الفتى الأصلي", "ORIGINAL BOY", "GARÇON ORIGINAL"],
+    "BLACK-HAIRED GIRL": ["الفتاة ذات الشعر الأسود", "BLACK-HAIRED GIRL", "FILLE AUX CHEVEUX NOIRS"],
+    "BLONDE BOY": ["الفتى الأشقر", "BLONDE BOY", "GARÇON BLOND"],
+    "BLONDE GIRL": ["الفتاة الشقراء", "BLONDE GIRL", "FILLE BLONDE"],
+    "SELECT": ["اختيار", "SELECT", "CHOISIR"],
+    "CLOSE": ["إغلاق", "CLOSE", "FERMER"],
     "HOW DO YOU WANT TO PLAY?": ["كيف تريد اللعب؟", "HOW DO YOU WANT TO PLAY?", "COMMENT VOULEZ-VOUS JOUER ?"],
     "Choose your control method. You can change it later.": ["اختر طريقة التحكم. يمكنك تغييرها لاحقاً.", "Choose your control method. You can change it later.", "Choisissez votre mode de commande. Vous pourrez le changer plus tard."],
     "COMPUTER": ["الكمبيوتر", "COMPUTER", "ORDINATEUR"],
@@ -167,10 +176,10 @@ gameArea.appendChild(languageSelector);
 const languageStyle = document.createElement("style");
 languageStyle.textContent = `
 #languageSelector {
-    position:absolute; z-index:120; top:12px; right:12px;
+    position:absolute; z-index:120; top:12px; right:14px;
     min-width:132px; padding:10px 12px; border-radius:9px;
-    color:#eee6d8; background:rgba(18,16,17,.94);
-    border:1px solid rgba(210,190,160,.55); font:600 14px Arial,sans-serif;
+    color:#eee6d8; background:rgba(18,16,17,.96);
+    border:1px solid rgba(210,190,160,.65); font:600 14px Arial,sans-serif;
     cursor:pointer; direction:rtl;
 }
 #menu, #pauseOverlay, #settingsOverlay, #deviceChoiceOverlay { text-align:center; }
@@ -185,7 +194,7 @@ function applyLanguage() {
     const rtl = currentLanguage === "ar";
     document.documentElement.lang = currentLanguage;
     document.documentElement.dir = rtl ? "rtl" : "ltr";
-    [menu, pauseOverlay, settingsOverlay, deviceChoiceOverlay].forEach(el => {
+    [menu, pauseOverlay, settingsOverlay, deviceChoiceOverlay, characterChoiceOverlay].forEach(el => {
         if (el) el.dir = rtl ? "rtl" : "ltr";
     });
     languageSelector.dir = rtl ? "rtl" : "ltr";
@@ -499,8 +508,36 @@ const monster = {
 // SPRITES
 // ======================================================
 
-const playerSprite = new Image();
-playerSprite.src = "player-sprites.png";
+const CHARACTER_KEY = "whisperingHallCharacter";
+const characterOptions = [
+    { id: "original", name: "ORIGINAL BOY", file: "player-sprites.png" },
+    { id: "blackGirl", name: "BLACK-HAIRED GIRL", file: "player-sprites-2.png" },
+    { id: "blondeBoy", name: "BLONDE BOY", file: "player-sprites-3.png" },
+    { id: "blondeGirl", name: "BLONDE GIRL", file: "player-sprites-4.png" }
+];
+let selectedCharacter = localStorage.getItem(CHARACTER_KEY) || "original";
+if (!characterOptions.some(item => item.id === selectedCharacter)) selectedCharacter = "original";
+let playerSprite = new Image();
+
+function loadSelectedPlayerSprite() {
+    const selected = characterOptions.find(item => item.id === selectedCharacter) || characterOptions[0];
+    const nextSprite = new Image();
+    nextSprite.onload = () => {
+        playerSprite = nextSprite;
+        preparePlayerSprite();
+        if (!gameRunning) drawGame();
+    };
+    nextSprite.onerror = () => {
+        console.error("Could not load character sprite:", selected.file);
+        if (selected.id !== "original") {
+            selectedCharacter = "original";
+            localStorage.setItem(CHARACTER_KEY, selectedCharacter);
+            loadSelectedPlayerSprite();
+        }
+    };
+    nextSprite.src = selected.file;
+}
+
 
 const monsterSprite = new Image();
 monsterSprite.src = "monster-sprites.png";
@@ -613,7 +650,7 @@ function prepareMonsterSprite() {
     );
 }
 
-playerSprite.onload = preparePlayerSprite;
+loadSelectedPlayerSprite();
 monsterSprite.onload = prepareMonsterSprite;
 
 // ======================================================
@@ -813,9 +850,9 @@ interfaceStyle.textContent = `
 
 #pauseButton {
     position: absolute;
-    top: 14px;
+    top: 62px;
     right: 14px;
-    z-index: 10;
+    z-index: 110;
     padding: 11px 19px;
     color: #e8d9c9;
     background: rgba(17,13,13,.94);
@@ -982,6 +1019,31 @@ interfaceStyle.textContent = `
     color:#cbb7a9; background:rgba(20,14,15,.75); border:1px solid #70504b;
     font-family:Georgia,serif; font-size:10px; letter-spacing:2px; cursor:pointer;
 }
+#changeCharacterButton {
+    display:block; margin:10px auto 0; padding:10px 18px;
+    min-width:230px; color:#cbb7a9; background:rgba(20,14,15,.75);
+    border:1px solid #70504b; font-family:Georgia,serif;
+    font-size:10px; letter-spacing:2px; cursor:pointer;
+}
+#changeCharacterButton:hover { color:#fff0e2; background:#3a2525; border-color:#b17a6e; }
+#characterChoiceOverlay {
+    position:absolute; inset:0; z-index:140; display:none; align-items:center;
+    justify-content:center; background:rgba(5,4,5,.97); color:#eee5d8;
+    font-family:Georgia,serif;
+}
+#characterChoiceOverlay.visible { display:flex; }
+.character-choice-panel {
+    width:min(680px,94%); max-height:92%; overflow-y:auto; padding:22px;
+    text-align:center; background:linear-gradient(145deg,#211819,#100d10 75%);
+    border:1px solid #805b51; box-shadow:0 0 55px rgba(0,0,0,.85);
+}
+.character-choice-panel h2 { margin:0 0 18px; font-size:22px; font-weight:normal; letter-spacing:3px; }
+.character-choice-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.character-choice-card { min-width:0; padding:9px 6px; color:#eee5d8; background:#21191a; border:1px solid #76534b; cursor:pointer; }
+.character-choice-card.selected { border:2px solid #d3a27f; background:#49302b; }
+.character-choice-card img { display:block; width:100%; height:112px; object-fit:contain; image-rendering:pixelated; background:#090809; }
+.character-choice-card span { display:block; margin-top:8px; font-size:10px; line-height:1.4; }
+#closeCharacterChoice { margin-top:16px; padding:10px 24px; color:#eee5d8; background:#261b1b; border:1px solid #76534b; cursor:pointer; }
 #mobileControls { position:absolute; inset:0; z-index:12; display:none; pointer-events:none; }
 #mobileControls.active { display:block; }
 #joystickBase {
@@ -1000,8 +1062,11 @@ interfaceStyle.textContent = `
 }
 @media (max-width: 700px) {
     #game-area { overflow:hidden; }
-    #pauseButton { top:8px; right:8px; padding:8px 12px; font-size:10px; }
+    #languageSelector { top:8px; right:8px; min-width:118px; padding:8px 10px; font-size:12px; }
+    #pauseButton { top:54px; right:8px; padding:8px 12px; font-size:10px; }
     .device-choice-options { flex-direction:column; }
+    .character-choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .character-choice-card img { height:100px; }
     #joystickBase { width:112px; height:112px; left:14px; bottom:14px; }
     #mobileActionButton { right:18px; bottom:28px; width:68px; height:68px; }
 }
@@ -1108,6 +1173,54 @@ const changeDeviceButton = document.createElement("button");
 changeDeviceButton.id = "changeDeviceButton";
 changeDeviceButton.textContent = "CHANGE DEVICE";
 mainSettingsButton.insertAdjacentElement("afterend", changeDeviceButton);
+
+const changeCharacterButton = document.createElement("button");
+changeCharacterButton.id = "changeCharacterButton";
+changeCharacterButton.textContent = "CHANGE CHARACTER";
+changeDeviceButton.insertAdjacentElement("afterend", changeCharacterButton);
+
+const characterChoiceOverlay = document.createElement("div");
+characterChoiceOverlay.id = "characterChoiceOverlay";
+characterChoiceOverlay.innerHTML = `
+    <div class="character-choice-panel">
+        <h2>CHOOSE YOUR CHARACTER</h2>
+        <div class="character-choice-grid" id="characterChoiceGrid"></div>
+        <button id="closeCharacterChoice" type="button">CLOSE</button>
+    </div>
+`;
+gameArea.appendChild(characterChoiceOverlay);
+
+const characterChoiceGrid = document.getElementById("characterChoiceGrid");
+function renderCharacterChoices() {
+    characterChoiceGrid.innerHTML = "";
+    for (const character of characterOptions) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "character-choice-card" + (character.id === selectedCharacter ? " selected" : "");
+        const preview = document.createElement("img");
+        preview.src = character.file;
+        preview.alt = character.name;
+        const label = document.createElement("span");
+        label.textContent = translateUiString(character.name);
+        card.append(preview, label);
+        card.addEventListener("click", () => {
+            selectedCharacter = character.id;
+            localStorage.setItem(CHARACTER_KEY, selectedCharacter);
+            loadSelectedPlayerSprite();
+            renderCharacterChoices();
+            characterChoiceOverlay.classList.remove("visible");
+        });
+        characterChoiceGrid.appendChild(card);
+    }
+}
+function openCharacterChoices() {
+    renderCharacterChoices();
+    characterChoiceOverlay.classList.add("visible");
+}
+changeCharacterButton.addEventListener("click", openCharacterChoices);
+document.getElementById("closeCharacterChoice").addEventListener("click", () => {
+    characterChoiceOverlay.classList.remove("visible");
+});
 
 const mobileControls = document.createElement("div");
 mobileControls.id = "mobileControls";
@@ -1462,8 +1575,8 @@ function drawPlayer() {
             player.frame,
             player.x,
             player.y + 7,
-            42,
-            50
+            34,
+            41
         );
     } else {
         ctx.fillStyle = "#eee9df";
