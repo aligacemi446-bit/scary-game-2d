@@ -1,6 +1,7 @@
 // ======================================================
 // THE WHISPERING HALL
 // FIVE CHAPTERS - PALACE EDITION
+// DEVICE SELECTION: COMPUTER / MOBILE
 // ======================================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -12,21 +13,580 @@ const menuText = document.getElementById("menuText");
 const startButton = document.getElementById("startButton");
 const pagesLabel = document.getElementById("pages");
 const statusLabel = document.getElementById("status");
-const chapterLabel = document.getElementById("chapterLabel");
+
 const gameArea = document.getElementById("game-area");
 
-const WIDTH = 800;
-const HEIGHT = 520;
-const TILE = 40;
-const COLS = 20;
-const ROWS = 13;
+const pauseButton = document.getElementById("pauseButton");
+const pauseMenu = document.getElementById("pauseMenu");
+const resumeButton = document.getElementById("resumeButton");
+const settingsButton = document.getElementById("settingsButton");
+const settingsMenu = document.getElementById("settingsMenu");
+const backButton = document.getElementById("backButton");
 
-canvas.width = WIDTH;
-canvas.height = HEIGHT;
+const volumeSlider = document.getElementById("volumeSlider");
+const muteButton = document.getElementById("muteButton");
+const qualitySelect = document.getElementById("qualitySelect");
+
+const TILE_SIZE = 40;
+const MAP_WIDTH = 20;
+const MAP_HEIGHT = 13;
+
+const WORLD_WIDTH = MAP_WIDTH * TILE_SIZE;
+const WORLD_HEIGHT = MAP_HEIGHT * TILE_SIZE;
+
+canvas.width = WORLD_WIDTH;
+canvas.height = WORLD_HEIGHT;
 
 // ======================================================
-// CHAPTERS
+// DEVICE SELECTION SYSTEM
 // ======================================================
+
+let selectedDevice = localStorage.getItem("whisperingHallDevice") || null;
+
+let deviceSelectOverlay = null;
+let mobileControls = null;
+let joystick = null;
+let joystickKnob = null;
+let mobileActionButton = null;
+let changeDeviceButton = null;
+
+let joystickActive = false;
+let joystickPointerId = null;
+let joystickX = 0;
+let joystickY = 0;
+
+let mobileInteractPressed = false;
+
+function createDeviceStyles() {
+    if (document.getElementById("deviceStyles")) return;
+
+    const style = document.createElement("style");
+    style.id = "deviceStyles";
+
+    style.textContent = `
+        #deviceSelectOverlay {
+            position: absolute;
+            inset: 0;
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.96);
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+
+        #deviceSelectPanel {
+            width: min(90%, 520px);
+            padding: 30px 20px;
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 16px;
+            background: rgba(18,18,22,0.98);
+            box-shadow: 0 0 35px rgba(0,0,0,0.8);
+        }
+
+        #deviceSelectPanel h2 {
+            margin: 0 0 12px;
+            font-size: 25px;
+            letter-spacing: 2px;
+        }
+
+        #deviceSelectPanel p {
+            margin: 0 0 25px;
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        .deviceOptions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .deviceOption {
+            flex: 1;
+            min-width: 0;
+            padding: 20px 10px;
+            border: 1px solid #444;
+            border-radius: 12px;
+            color: white;
+            background: #17171d;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .deviceOption:hover {
+            background: #292933;
+            border-color: #aaa;
+            transform: translateY(-3px);
+        }
+
+        .deviceIcon {
+            display: block;
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .deviceOption strong {
+            display: block;
+            font-size: 15px;
+            letter-spacing: 1px;
+        }
+
+        #mobileControls {
+            position: absolute;
+            inset: 0;
+            z-index: 500;
+            display: none;
+            pointer-events: none;
+            user-select: none;
+            touch-action: none;
+        }
+
+        #virtualJoystick {
+            position: absolute;
+            left: 25px;
+            bottom: 25px;
+            width: 125px;
+            height: 125px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.45);
+            background: rgba(255,255,255,0.10);
+            pointer-events: auto;
+            touch-action: none;
+        }
+
+        #joystickKnob {
+            position: absolute;
+            width: 48px;
+            height: 48px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%,-50%);
+            border-radius: 50%;
+            background: rgba(255,255,255,0.65);
+            border: 2px solid rgba(255,255,255,0.8);
+            box-shadow: 0 0 12px rgba(255,255,255,0.2);
+        }
+
+        #mobileActionButton {
+            position: absolute;
+            right: 28px;
+            bottom: 40px;
+            width: 78px;
+            height: 78px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.8);
+            background: rgba(255,255,255,0.18);
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            pointer-events: auto;
+            touch-action: none;
+        }
+
+        #mobileActionButton:active {
+            background: rgba(255,255,255,0.42);
+            transform: scale(0.95);
+        }
+
+        #changeDeviceButton {
+            margin-top: 10px;
+            padding: 9px 15px;
+            border: 1px solid #777;
+            border-radius: 7px;
+            color: white;
+            background: #222;
+            cursor: pointer;
+        }
+
+        #changeDeviceButton:hover {
+            background: #383838;
+        }
+
+        @media (max-width: 600px) {
+            #deviceSelectPanel {
+                padding: 22px 12px;
+            }
+
+            #deviceSelectPanel h2 {
+                font-size: 20px;
+            }
+
+            .deviceIcon {
+                font-size: 38px;
+            }
+
+            .deviceOption {
+                padding: 17px 7px;
+            }
+
+            #virtualJoystick {
+                width: 110px;
+                height: 110px;
+                left: 15px;
+                bottom: 15px;
+            }
+
+            #mobileActionButton {
+                right: 18px;
+                bottom: 25px;
+                width: 68px;
+                height: 68px;
+            }
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+function createDeviceSelection() {
+    createDeviceStyles();
+
+    if (!gameArea) return;
+
+    deviceSelectOverlay = document.createElement("div");
+    deviceSelectOverlay.id = "deviceSelectOverlay";
+
+    deviceSelectOverlay.innerHTML = `
+        <div id="deviceSelectPanel">
+            <h2>HOW DO YOU WANT TO PLAY?</h2>
+            <p>Choose your device to continue.</p>
+
+            <div class="deviceOptions">
+                <button class="deviceOption" id="computerChoice">
+                    <span class="deviceIcon">🖥️</span>
+                    <strong>COMPUTER</strong>
+                </button>
+
+                <button class="deviceOption" id="mobileChoice">
+                    <span class="deviceIcon">📱</span>
+                    <strong>MOBILE</strong>
+                </button>
+            </div>
+        </div>
+    `;
+
+    gameArea.appendChild(deviceSelectOverlay);
+
+    document.getElementById("computerChoice").addEventListener("click", () => {
+        chooseDevice("computer");
+    });
+
+    document.getElementById("mobileChoice").addEventListener("click", () => {
+        chooseDevice("mobile");
+    });
+
+    mobileControls = document.createElement("div");
+    mobileControls.id = "mobileControls";
+
+    mobileControls.innerHTML = `
+        <div id="virtualJoystick">
+            <div id="joystickKnob"></div>
+        </div>
+
+        <button id="mobileActionButton">E</button>
+    `;
+
+    gameArea.appendChild(mobileControls);
+
+    joystick = document.getElementById("virtualJoystick");
+    joystickKnob = document.getElementById("joystickKnob");
+    mobileActionButton = document.getElementById("mobileActionButton");
+
+    setupMobileControls();
+    createChangeDeviceButton();
+
+    if (!selectedDevice) {
+        showDeviceSelection();
+    } else {
+        updateDeviceControls();
+    }
+}
+
+function showDeviceSelection() {
+    if (!deviceSelectOverlay) return;
+
+    if (typeof gameRunning !== "undefined" && gameRunning) {
+        gameRunning = false;
+    }
+
+    if (pauseMenu) pauseMenu.style.display = "none";
+    if (settingsMenu) settingsMenu.style.display = "none";
+    if (menu) menu.style.display = "none";
+
+    deviceSelectOverlay.style.display = "flex";
+
+    if (mobileControls) {
+        mobileControls.style.display = "none";
+    }
+}
+
+function chooseDevice(device) {
+    selectedDevice = device;
+    localStorage.setItem("whisperingHallDevice", device);
+
+    if (deviceSelectOverlay) {
+        deviceSelectOverlay.style.display = "none";
+    }
+
+    updateDeviceControls();
+
+    if (menu) {
+        menu.style.display = "flex";
+    }
+
+    if (typeof gameRunning !== "undefined") {
+        gameRunning = false;
+    }
+
+    if (typeof gameEnded !== "undefined") {
+        gameEnded = false;
+    }
+
+    if (typeof transitionPending !== "undefined") {
+        transitionPending = false;
+    }
+}
+
+function updateDeviceControls() {
+    if (!mobileControls) return;
+
+    if (selectedDevice === "mobile") {
+        mobileControls.style.display = "block";
+    } else {
+        mobileControls.style.display = "none";
+        joystickX = 0;
+        joystickY = 0;
+        resetJoystick();
+    }
+}
+
+function createChangeDeviceButton() {
+    if (changeDeviceButton) return;
+
+    const target = settingsMenu || pauseMenu || menu;
+
+    if (!target) return;
+
+    changeDeviceButton = document.createElement("button");
+    changeDeviceButton.id = "changeDeviceButton";
+    changeDeviceButton.textContent = "CHANGE DEVICE";
+
+    changeDeviceButton.addEventListener("click", () => {
+        showDeviceSelection();
+    });
+
+    target.appendChild(changeDeviceButton);
+}
+
+// ======================================================
+// MOBILE JOYSTICK
+// ======================================================
+
+function setupMobileControls() {
+    if (!joystick || !joystickKnob) return;
+
+    joystick.addEventListener("pointerdown", (event) => {
+        if (selectedDevice !== "mobile") return;
+
+        event.preventDefault();
+
+        joystickActive = true;
+        joystickPointerId = event.pointerId;
+
+        joystick.setPointerCapture(event.pointerId);
+
+        updateJoystick(event);
+    });
+
+    joystick.addEventListener("pointermove", (event) => {
+        if (!joystickActive) return;
+        if (event.pointerId !== joystickPointerId) return;
+
+        event.preventDefault();
+        updateJoystick(event);
+    });
+
+    joystick.addEventListener("pointerup", (event) => {
+        if (event.pointerId !== joystickPointerId) return;
+        resetJoystick();
+    });
+
+    joystick.addEventListener("pointercancel", () => {
+        resetJoystick();
+    });
+
+    if (mobileActionButton) {
+        mobileActionButton.addEventListener("pointerdown", (event) => {
+            event.preventDefault();
+            mobileInteractPressed = true;
+        });
+
+        mobileActionButton.addEventListener("pointerup", (event) => {
+            event.preventDefault();
+            mobileInteractPressed = false;
+            interact();
+        });
+
+        mobileActionButton.addEventListener("pointercancel", () => {
+            mobileInteractPressed = false;
+        });
+
+        mobileActionButton.addEventListener("contextmenu", (event) => {
+            event.preventDefault();
+        });
+    }
+}
+
+function updateJoystick(event) {
+    const rect = joystick.getBoundingClientRect();
+
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    let dx = event.clientX - centerX;
+    let dy = event.clientY - centerY;
+
+    const maxDistance = rect.width * 0.34;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance > maxDistance) {
+        dx = dx / distance * maxDistance;
+        dy = dy / distance * maxDistance;
+    }
+
+    joystickX = dx / maxDistance;
+    joystickY = dy / maxDistance;
+
+    joystickKnob.style.left = `calc(50% + ${dx}px)`;
+    joystickKnob.style.top = `calc(50% + ${dy}px)`;
+    joystickKnob.style.transform = "translate(-50%, -50%)";
+}
+
+function resetJoystick() {
+    joystickActive = false;
+    joystickPointerId = null;
+
+    joystickX = 0;
+    joystickY = 0;
+
+    if (joystickKnob) {
+        joystickKnob.style.left = "50%";
+        joystickKnob.style.top = "50%";
+    }
+}
+
+// ======================================================
+// GAME SETTINGS
+// ======================================================
+
+let gameRunning = false;
+let gamePaused = false;
+let gameEnded = false;
+let transitionPending = false;
+
+let currentStage = 0;
+let pagesCollected = 0;
+let totalPages = 0;
+
+let lastTime = 0;
+let deltaTime = 0;
+
+let soundEnabled = true;
+let masterVolume = 0.45;
+let gameQuality = "high";
+
+let audioContext = null;
+let masterGain = null;
+
+const keys = {};
+
+let camera = {
+    x: 0,
+    y: 0
+};
+
+// ======================================================
+// AUDIO SYSTEM
+// ======================================================
+
+function initAudio() {
+    if (audioContext) return;
+
+    try {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        masterGain = audioContext.createGain();
+        masterGain.gain.value = masterVolume;
+        masterGain.connect(audioContext.destination);
+    } catch (error) {
+        console.warn("Audio is not supported.");
+    }
+}
+
+function playTone(frequency, duration, type = "sine", volume = 0.15) {
+    if (!soundEnabled) return;
+
+    initAudio();
+
+    if (!audioContext || !masterGain) return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.value = frequency;
+
+    gain.gain.setValueAtTime(volume, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioContext.currentTime + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(masterGain);
+
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+}
+
+function playCollectSound() {
+    playTone(650, 0.12, "sine", 0.16);
+    setTimeout(() => playTone(900, 0.16, "sine", 0.12), 70);
+}
+
+function playKeySound() {
+    playTone(500, 0.12, "triangle", 0.15);
+    setTimeout(() => playTone(720, 0.2, "triangle", 0.12), 100);
+}
+
+function playDoorSound() {
+    playTone(110, 0.3, "sawtooth", 0.08);
+}
+
+function playScareSound() {
+    playTone(55, 0.7, "sawtooth", 0.2);
+    playTone(85, 0.6, "square", 0.08);
+}
+
+function playFootstep() {
+    playTone(75 + Math.random() * 20, 0.045, "triangle", 0.025);
+}
+
+function updateVolume() {
+    if (masterGain) {
+        masterGain.gain.value = soundEnabled ? masterVolume : 0;
+    }
+}
+
+// ======================================================
+// MAP DEFINITIONS
+// ======================================================
+
+const WALL = 1;
+const FLOOR = 0;
 
 const stageNames = [
     "THE ABANDONED MANSION",
@@ -37,907 +597,429 @@ const stageNames = [
 ];
 
 const stageDescriptions = [
-    "Find three lost pages and escape the abandoned mansion.",
-    "Find five pages, collect the key and activate the three symbols.",
-    "Explore the silent hospital. Find the key and solve its mystery.",
-    "The forgotten station is changing. Find a way out.",
-    "The final place. Discover the truth and escape the darkness."
+    "Something is watching you inside this mansion.",
+    "The books remember everyone who entered.",
+    "The halls are silent, but you are not alone.",
+    "A forgotten train station hides an old secret.",
+    "The truth is waiting in the heart of darkness."
 ];
 
-const stageMonsterSpeeds = [47, 58, 68, 79, 91];
+const stageMaps = [
+    [
+        "11111111111111111111",
+        "10000000000000000001",
+        "10111101111011111001",
+        "10000100001000001001",
+        "11110111001011101001",
+        "10000001000000100001",
+        "10111001111110111001",
+        "10001000000000100001",
+        "10101111011110101111",
+        "10000000010000000001",
+        "11101111010111101101",
+        "10000000000000000001",
+        "11111111111111111111"
+    ],
+    [
+        "11111111111111111111",
+        "10000000000000000001",
+        "10111011101110111001",
+        "10001000100010001001",
+        "11101010111010101001",
+        "10000010000010000001",
+        "10111011101110111001",
+        "10001000000000100001",
+        "10101111101111101001",
+        "10000000100000000001",
+        "11101110111011101101",
+        "10000000000000000001",
+        "11111111111111111111"
+    ],
+    [
+        "11111111111111111111",
+        "10000000000000000001",
+        "10111101111101111001",
+        "10000100000100001001",
+        "11110111110111101001",
+        "10000000000000000001",
+        "10111011101110111001",
+        "10001000000000100001",
+        "10101111011110101111",
+        "10000000010000000001",
+        "11101111010111101101",
+        "10000000000000000001",
+        "11111111111111111111"
+    ],
+    [
+        "11111111111111111111",
+        "10000000000000000001",
+        "10111011101110111001",
+        "10001000000000100001",
+        "11101011101110101111",
+        "10000000100000000001",
+        "10111110111011111001",
+        "10000000000000000001",
+        "10111011101110111001",
+        "10001000000000100001",
+        "11101011101110101111",
+        "10000000000000000001",
+        "11111111111111111111"
+    ],
+    [
+        "11111111111111111111",
+        "10000000000000000001",
+        "10111101111101111001",
+        "10000100000100001001",
+        "11110111110111101001",
+        "10000000000000000001",
+        "10111011101110111001",
+        "10001000000000100001",
+        "10101111011110101111",
+        "10000000010000000001",
+        "11101111010111101101",
+        "10000000000000000001",
+        "11111111111111111111"
+    ]
+];
 
 // ======================================================
-// PALACE MAP GENERATOR
+// CURRENT MAP
 // ======================================================
 
-function createPalaceMap(stage) {
-    const grid = [];
+let map = [];
 
-    for (let y = 0; y < ROWS; y++) {
-        const row = [];
+function loadMap(stageIndex) {
+    const source = stageMaps[stageIndex];
 
-        for (let x = 0; x < COLS; x++) {
-            row.push(
-                x === 0 || y === 0 ||
-                x === COLS - 1 || y === ROWS - 1
-                    ? "#"
-                    : "."
-            );
-        }
+    map = source.map(row => row.split("").map(Number));
+}
 
-        grid.push(row);
+function isWallAt(x, y) {
+    const tileX = Math.floor(x / TILE_SIZE);
+    const tileY = Math.floor(y / TILE_SIZE);
+
+    if (
+        tileX < 0 ||
+        tileY < 0 ||
+        tileX >= MAP_WIDTH ||
+        tileY >= MAP_HEIGHT
+    ) {
+        return true;
     }
 
-    function wall(x, y) {
-        if (
-            x > 0 && x < COLS - 1 &&
-            y > 0 && y < ROWS - 1
-        ) {
-            grid[y][x] = "#";
-        }
-    }
+    return map[tileY][tileX] === WALL;
+}
 
-    // The palace has large rooms and open halls,
-    // not long maze corridors.
-
-    if (stage === 1) {
-        // Main hall side rooms
-        for (let x = 2; x <= 6; x++) wall(x, 3);
-        for (let x = 13; x <= 17; x++) wall(x, 3);
-
-        // Open doorways
-        grid[3][4] = ".";
-        grid[3][15] = ".";
-
-        // Lower rooms
-        for (let x = 2; x <= 5; x++) wall(x, 9);
-        for (let x = 14; x <= 17; x++) wall(x, 9);
-
-        grid[9][3] = ".";
-        grid[9][16] = ".";
-
-        // Short decorative partitions
-        wall(7, 5);
-        wall(7, 6);
-        wall(12, 5);
-        wall(12, 6);
-    }
-
-    if (stage === 2) {
-        // Library rooms
-        for (let x = 2; x < 7; x++) wall(x, 4);
-        for (let x = 13; x < 18; x++) wall(x, 4);
-
-        grid[4][4] = ".";
-        grid[4][15] = ".";
-
-        for (let x = 3; x < 8; x++) wall(x, 9);
-        for (let x = 12; x < 17; x++) wall(x, 9);
-
-        grid[9][5] = ".";
-        grid[9][14] = ".";
-
-        wall(9, 3);
-        wall(9, 4);
-        wall(10, 8);
-        wall(10, 9);
-    }
-
-    if (stage === 3) {
-        // Hospital wards
-        for (let x = 2; x <= 5; x++) wall(x, 4);
-        for (let x = 14; x <= 17; x++) wall(x, 4);
-
-        grid[4][3] = ".";
-        grid[4][16] = ".";
-
-        for (let x = 2; x <= 5; x++) wall(x, 9);
-        for (let x = 14; x <= 17; x++) wall(x, 9);
-
-        grid[9][3] = ".";
-        grid[9][16] = ".";
-
-        wall(7, 3);
-        wall(7, 4);
-        wall(12, 8);
-        wall(12, 9);
-    }
-
-    if (stage === 4) {
-        // Station waiting rooms
-        for (let x = 2; x <= 6; x++) wall(x, 3);
-        for (let x = 13; x <= 17; x++) wall(x, 3);
-
-        grid[3][4] = ".";
-        grid[3][15] = ".";
-
-        for (let x = 2; x <= 6; x++) wall(x, 9);
-        for (let x = 13; x <= 17; x++) wall(x, 9);
-
-        grid[9][4] = ".";
-        grid[9][15] = ".";
-
-        wall(9, 5);
-        wall(9, 6);
-        wall(10, 5);
-        wall(10, 6);
-    }
-
-    if (stage === 5) {
-        // Final grand hall
-        for (let x = 2; x <= 5; x++) wall(x, 3);
-        for (let x = 14; x <= 17; x++) wall(x, 3);
-
-        grid[3][3] = ".";
-        grid[3][16] = ".";
-
-        for (let x = 2; x <= 5; x++) wall(x, 9);
-        for (let x = 14; x <= 17; x++) wall(x, 9);
-
-        grid[9][3] = ".";
-        grid[9][16] = ".";
-
-        wall(8, 4);
-        wall(8, 5);
-        wall(11, 4);
-        wall(11, 5);
-    }
-
-    grid[1][1] = "P";
-    grid[9][18] = "E";
-
-    return grid.map(row => row.join(""));
+function isBlocked(x, y, radius = 10) {
+    return (
+        isWallAt(x - radius, y - radius) ||
+        isWallAt(x + radius, y - radius) ||
+        isWallAt(x - radius, y + radius) ||
+        isWallAt(x + radius, y + radius)
+    );
 }
 
 // ======================================================
-// STAGE DATA
-// ======================================================
-
-const stages = [
-    {
-        map: createPalaceMap(1),
-        pages: [[3, 2], [14, 2], [3, 8]],
-        key: null,
-        symbols: [],
-        traps: [
-            { x: 10, y: 5, type: "floor" }
-        ],
-        monsterSpawn: [17, 11]
-    },
-    {
-        map: createPalaceMap(2),
-        pages: [[3, 2], [15, 2], [4, 6], [12, 8], [16, 10]],
-        key: [10, 11],
-        symbols: [[4, 4], [10, 5], [16, 8]],
-        traps: [
-            { x: 7, y: 2, type: "magic" },
-            { x: 12, y: 6, type: "floor" },
-            { x: 4, y: 9, type: "spikes" }
-        ],
-        monsterSpawn: [17, 11]
-    },
-    {
-        map: createPalaceMap(3),
-        pages: [[3, 2], [10, 2], [16, 2], [3, 6], [10, 10]],
-        key: [16, 10],
-        symbols: [[4, 3], [10, 6], [16, 9]],
-        traps: [
-            { x: 4, y: 5, type: "ceiling" },
-            { x: 10, y: 7, type: "spikes" },
-            { x: 16, y: 5, type: "floor" }
-        ],
-        monsterSpawn: [17, 11]
-    },
-    {
-        map: createPalaceMap(4),
-        pages: [[2, 2], [8, 2], [14, 2], [3, 5], [9, 8], [17, 10]],
-        key: [10, 10],
-        symbols: [[3, 4], [9, 5], [16, 8]],
-        traps: [
-            { x: 3, y: 6, type: "floor" },
-            { x: 8, y: 5, type: "spikes" },
-            { x: 14, y: 5, type: "ceiling" },
-            { x: 16, y: 10, type: "magic" }
-        ],
-        monsterSpawn: [17, 11]
-    },
-    {
-        map: createPalaceMap(5),
-        pages: [[2, 2], [8, 2], [15, 2], [3, 5], [10, 5], [16, 8], [8, 10]],
-        key: [10, 10],
-        symbols: [[3, 4], [10, 7], [16, 10]],
-        traps: [
-            { x: 3, y: 7, type: "spikes" },
-            { x: 8, y: 4, type: "ceiling" },
-            { x: 14, y: 5, type: "floor" },
-            { x: 16, y: 7, type: "magic" },
-            { x: 10, y: 9, type: "spikes" }
-        ],
-        monsterSpawn: [17, 11]
-    }
-];
-
-// ======================================================
-// GAME STATE
-// ======================================================
-
-let currentStage = 0;
-let currentMap = stages[0].map;
-
-let pages = [];
-let traps = [];
-let symbols = [];
-
-let collectedPages = 0;
-let keyCollected = false;
-let symbolProgress = 0;
-
-let gameRunning = false;
-let gameEnded = false;
-let gamePaused = false;
-let transitionPending = false;
-
-let lastTime = 0;
-let animationTime = 0;
-
-let trapCooldown = 0;
-let trapFlash = 0;
-let slowTimer = 0;
-
-let interactionWasDown = false;
-
-let graphicsQuality = "high";
-
-// ======================================================
-// PLAYER AND MONSTER
+// PLAYER
 // ======================================================
 
 const player = {
-    x: 60,
-    y: 60,
-    radius: 11,
+    x: 80,
+    y: 80,
+    width: 25,
+    height: 30,
     speed: 145,
     direction: "down",
+    moving: false,
     frame: 0,
-    animationTimer: 0,
-    moving: false
+    frameTimer: 0,
+    lightRadius: 170,
+    health: 100,
+    invulnerable: 0
 };
 
-const directions = {
-    down: 0,
-    left: 1,
-    right: 2,
-    up: 3
+function resetPlayer() {
+    player.x = TILE_SIZE * 1.5;
+    player.y = TILE_SIZE * 1.5;
+
+    player.direction = "down";
+    player.moving = false;
+    player.frame = 0;
+    player.frameTimer = 0;
+
+    player.health = 100;
+    player.invulnerable = 0;
+}
+
+// ======================================================
+// PLAYER SPRITE
+// ======================================================
+
+const playerImage = new Image();
+playerImage.src = "player-sprites.png";
+
+let playerSpriteLoaded = false;
+
+playerImage.onload = () => {
+    playerSpriteLoaded = true;
 };
+
+playerImage.onerror = () => {
+    playerSpriteLoaded = false;
+};
+
+// ======================================================
+// MONSTER
+// ======================================================
 
 const monster = {
-    x: 17 * TILE + 20,
-    y: 11 * TILE + 20,
-    speed: 47,
-    direction: "down",
-    frame: 0,
-    animationTimer: 0,
+    x: 0,
+    y: 0,
+    width: 35,
+    height: 38,
+    speed: 55,
     active: false,
-    path: [],
-    pathTimer: 0
+    frame: 0,
+    frameTimer: 0,
+    direction: "down",
+    detectionRange: 250,
+    chaseRange: 450,
+    lastKnownX: 0,
+    lastKnownY: 0,
+    alert: false
 };
 
+const monsterImage = new Image();
+monsterImage.src = "monster-sprites.png";
+
+let monsterSpriteLoaded = false;
+
+monsterImage.onload = () => {
+    monsterSpriteLoaded = true;
+};
+
+monsterImage.onerror = () => {
+    monsterSpriteLoaded = false;
+};
+
+function resetMonster() {
+    monster.x = WORLD_WIDTH - TILE_SIZE * 2;
+    monster.y = WORLD_HEIGHT - TILE_SIZE * 2;
+
+    monster.active = true;
+    monster.speed = 55;
+    monster.alert = false;
+
+    monster.lastKnownX = monster.x;
+    monster.lastKnownY = monster.y;
+}
+
 // ======================================================
-// SPRITES
+// COLLECTIBLES
 // ======================================================
 
-const playerSprite = new Image();
-playerSprite.src = "player-sprites.png";
+let pages = [];
+let keysInStage = [];
+let symbols = [];
 
-const monsterSprite = new Image();
-monsterSprite.src = "monster-sprites.png";
+let exitDoor = {
+    x: 0,
+    y: 0,
+    width: 35,
+    height: 45,
+    unlocked: false
+};
 
-let playerFrameWidth = 0;
-let playerFrameHeight = 0;
-let monsterFrameWidth = 0;
-let monsterFrameHeight = 0;
+function createCollectibles() {
+    pages = [];
+    keysInStage = [];
+    symbols = [];
 
-let playerFrameBounds = [];
-let monsterFrameBounds = [];
+    const positions = [
+        { x: 5, y: 2 },
+        { x: 15, y: 3 },
+        { x: 3, y: 8 },
+        { x: 14, y: 9 }
+    ];
 
-function getFrameBounds(image, fw, fh) {
-    const bounds = [];
+    positions.forEach((position, index) => {
+        const x = position.x * TILE_SIZE + TILE_SIZE / 2;
+        const y = position.y * TILE_SIZE + TILE_SIZE / 2;
 
-    try {
-        const temp = document.createElement("canvas");
-        temp.width = fw;
-        temp.height = fh;
-
-        const tctx = temp.getContext("2d", {
-            willReadFrequently: true
-        });
-
-        for (let row = 0; row < 4; row++) {
-            for (let col = 0; col < 4; col++) {
-                tctx.clearRect(0, 0, fw, fh);
-
-                tctx.drawImage(
-                    image,
-                    col * fw,
-                    row * fh,
-                    fw,
-                    fh,
-                    0,
-                    0,
-                    fw,
-                    fh
-                );
-
-                const data = tctx.getImageData(
-                    0, 0, fw, fh
-                ).data;
-
-                let minX = fw;
-                let minY = fh;
-                let maxX = -1;
-                let maxY = -1;
-
-                for (let y = 0; y < fh; y++) {
-                    for (let x = 0; x < fw; x++) {
-                        if (data[(y * fw + x) * 4 + 3] > 20) {
-                            minX = Math.min(minX, x);
-                            minY = Math.min(minY, y);
-                            maxX = Math.max(maxX, x);
-                            maxY = Math.max(maxY, y);
-                        }
-                    }
-                }
-
-                bounds.push(
-                    maxX < 0
-                        ? { x: 0, y: 0, w: fw, h: fh }
-                        : {
-                            x: minX,
-                            y: minY,
-                            w: maxX - minX + 1,
-                            h: maxY - minY + 1
-                        }
-                );
-            }
-        }
-    } catch (error) {
-        for (let i = 0; i < 16; i++) {
-            bounds.push({
-                x: 0,
-                y: 0,
-                w: fw,
-                h: fh
+        if (!isWallAt(x, y)) {
+            pages.push({
+                x,
+                y,
+                collected: false,
+                pulse: Math.random() * Math.PI * 2
             });
         }
-    }
+    });
 
-    return bounds;
-}
+    const keyPositions = [
+        { x: 17, y: 2 },
+        { x: 2, y: 10 }
+    ];
 
-function preparePlayerSprite() {
-    if (!playerSprite.naturalWidth) return;
+    keyPositions.forEach(position => {
+        const x = position.x * TILE_SIZE + TILE_SIZE / 2;
+        const y = position.y * TILE_SIZE + TILE_SIZE / 2;
 
-    playerFrameWidth = playerSprite.naturalWidth / 4;
-    playerFrameHeight = playerSprite.naturalHeight / 4;
-
-    playerFrameBounds = getFrameBounds(
-        playerSprite,
-        playerFrameWidth,
-        playerFrameHeight
-    );
-}
-
-function prepareMonsterSprite() {
-    if (!monsterSprite.naturalWidth) return;
-
-    monsterFrameWidth = monsterSprite.naturalWidth / 4;
-    monsterFrameHeight = monsterSprite.naturalHeight / 4;
-
-    monsterFrameBounds = getFrameBounds(
-        monsterSprite,
-        monsterFrameWidth,
-        monsterFrameHeight
-    );
-}
-
-playerSprite.onload = preparePlayerSprite;
-monsterSprite.onload = prepareMonsterSprite;
-
-// ======================================================
-// AUDIO
-// ======================================================
-
-let audioContext = null;
-let masterVolume = null;
-let audioReady = false;
-
-let savedVolume = 0.8;
-let soundMuted = false;
-
-let footstepTimer = 0;
-let monsterSoundTimer = 0;
-let wasMonsterActive = false;
-
-function initAudio() {
-    const AudioClass =
-        window.AudioContext || window.webkitAudioContext;
-
-    if (!AudioClass) return;
-
-    if (!audioContext) {
-        audioContext = new AudioClass();
-
-        masterVolume = audioContext.createGain();
-        masterVolume.gain.value = soundMuted ? 0 : savedVolume;
-        masterVolume.connect(audioContext.destination);
-
-        const lowOsc = audioContext.createOscillator();
-        const lowGain = audioContext.createGain();
-
-        lowOsc.type = "sine";
-        lowOsc.frequency.value = 48;
-        lowGain.gain.value = 0.09;
-
-        lowOsc.connect(lowGain);
-        lowGain.connect(masterVolume);
-        lowOsc.start();
-
-        const highOsc = audioContext.createOscillator();
-        const highGain = audioContext.createGain();
-
-        highOsc.type = "triangle";
-        highOsc.frequency.value = 72;
-        highGain.gain.value = 0.035;
-
-        highOsc.connect(highGain);
-        highGain.connect(masterVolume);
-        highOsc.start();
-    }
-
-    if (audioContext.state === "suspended") {
-        audioContext.resume();
-    }
-
-    audioReady = true;
-    applyVolume();
-}
-
-function applyVolume() {
-    if (!masterVolume) return;
-
-    masterVolume.gain.setTargetAtTime(
-        soundMuted ? 0 : savedVolume,
-        audioContext.currentTime,
-        0.04
-    );
-}
-
-function playTone(
-    frequency,
-    duration = 0.25,
-    volume = 0.12,
-    type = "sine"
-) {
-    if (
-        !audioReady ||
-        !audioContext ||
-        !masterVolume ||
-        soundMuted
-    ) return;
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    const now = audioContext.currentTime;
-
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(frequency, now);
-
-    oscillator.frequency.exponentialRampToValueAtTime(
-        Math.max(25, frequency * 0.55),
-        now + duration
-    );
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    oscillator.connect(gain);
-    gain.connect(masterVolume);
-
-    oscillator.start(now);
-    oscillator.stop(now + duration + 0.03);
-}
-
-function playPageSound() {
-    playTone(620, 0.18, 0.12);
-
-    setTimeout(() => {
-        playTone(880, 0.28, 0.09);
-    }, 100);
-}
-
-function playMonsterSound() {
-    playTone(43, 0.8, 0.16, "sawtooth");
-
-    setTimeout(() => {
-        playTone(58, 0.65, 0.11, "triangle");
-    }, 180);
-}
-
-function playFootstep() {
-    playTone(
-        80 + Math.random() * 15,
-        0.07,
-        0.035,
-        "triangle"
-    );
-}
-
-function playTrapSound() {
-    playTone(105, 0.35, 0.14, "square");
-}
-
-function playEndSound(won) {
-    if (won) {
-        playTone(440, 0.35, 0.1);
-
-        setTimeout(() => {
-            playTone(660, 0.55, 0.09);
-        }, 220);
-    } else {
-        playTone(90, 0.9, 0.18, "sawtooth");
-
-        setTimeout(() => {
-            playTone(48, 1, 0.15);
-        }, 260);
-    }
-}
-
-function updateAudio(dt) {
-    if (!audioReady) return;
-
-    if (player.moving) {
-        footstepTimer -= dt;
-
-        if (footstepTimer <= 0) {
-            playFootstep();
-            footstepTimer = 0.34;
+        if (!isWallAt(x, y)) {
+            keysInStage.push({
+                x,
+                y,
+                collected: false
+            });
         }
-    } else {
-        footstepTimer = 0;
-    }
+    });
 
-    if (monster.active && !wasMonsterActive) {
-        playMonsterSound();
-    }
+    const symbolPositions = [
+        { x: 10, y: 3 },
+        { x: 7, y: 9 },
+        { x: 16, y: 6 }
+    ];
 
-    wasMonsterActive = monster.active;
+    symbolPositions.forEach((position, index) => {
+        const x = position.x * TILE_SIZE + TILE_SIZE / 2;
+        const y = position.y * TILE_SIZE + TILE_SIZE / 2;
 
-    if (monster.active) {
-        monsterSoundTimer -= dt;
+        if (!isWallAt(x, y)) {
+            symbols.push({
+                x,
+                y,
+                index,
+                collected: false
+            });
+        }
+    });
 
-        if (monsterSoundTimer <= 0) {
-            playTone(42, 0.55, 0.05, "sawtooth");
+    exitDoor.x = TILE_SIZE * 18 + TILE_SIZE / 2;
+    exitDoor.y = TILE_SIZE * 11 + TILE_SIZE / 2;
+    exitDoor.unlocked = false;
+}
 
-            monsterSoundTimer = Math.max(
-                2.8,
-                5.5 - currentStage * 0.5
-            );
+// ======================================================
+// DECORATIONS
+// ======================================================
+
+let decorations = [];
+
+function createDecorations() {
+    decorations = [];
+
+    for (let y = 1; y < MAP_HEIGHT - 1; y++) {
+        for (let x = 1; x < MAP_WIDTH - 1; x++) {
+            if (map[y][x] !== FLOOR) continue;
+
+            const chance = Math.random();
+
+            if (chance < 0.035) {
+                decorations.push({
+                    type: "candle",
+                    x: x * TILE_SIZE + TILE_SIZE / 2,
+                    y: y * TILE_SIZE + TILE_SIZE / 2,
+                    flicker: Math.random() * 10
+                });
+            } else if (chance < 0.055) {
+                decorations.push({
+                    type: "vase",
+                    x: x * TILE_SIZE + TILE_SIZE / 2,
+                    y: y * TILE_SIZE + TILE_SIZE / 2
+                });
+            } else if (chance < 0.07) {
+                decorations.push({
+                    type: "rug",
+                    x: x * TILE_SIZE + TILE_SIZE / 2,
+                    y: y * TILE_SIZE + TILE_SIZE / 2
+                });
+            } else if (chance < 0.085) {
+                decorations.push({
+                    type: "painting",
+                    x: x * TILE_SIZE + TILE_SIZE / 2,
+                    y: y * TILE_SIZE + TILE_SIZE / 2
+                });
+            }
         }
     }
 }
 
 // ======================================================
-// INTERFACE STYLE
+// PARTICLES
 // ======================================================
 
-const interfaceStyle = document.createElement("style");
+let particles = [];
 
-interfaceStyle.textContent = `
-#game-area {
-    position: relative;
+function createParticles(x, y, amount = 10, color = "#d7c28b") {
+    for (let i = 0; i < amount; i++) {
+        particles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 90,
+            vy: (Math.random() - 0.5) * 90,
+            life: 0.5 + Math.random() * 0.5,
+            maxLife: 1,
+            size: 2 + Math.random() * 3,
+            color
+        });
+    }
 }
 
-#pauseButton {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    z-index: 10;
-    padding: 11px 19px;
-    color: #e8d9c9;
-    background: rgba(17,13,13,.94);
-    border: 1px solid #9b7564;
-    font-family: Georgia,serif;
-    font-size: 12px;
-    letter-spacing: 2px;
-    cursor: pointer;
-    display: none;
-    transition: .2s;
+function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const particle = particles[i];
+
+        particle.x += particle.vx * dt;
+        particle.y += particle.vy * dt;
+        particle.life -= dt;
+
+        if (particle.life <= 0) {
+            particles.splice(i, 1);
+        }
+    }
 }
 
-#pauseButton:hover {
-    background: #57352f;
-    border-color: #d1a18a;
-}
+function drawParticles() {
+    for (const particle of particles) {
+        const alpha = Math.max(0, particle.life / particle.maxLife);
 
-#pauseOverlay,
-#settingsOverlay {
-    position: absolute;
-    inset: 0;
-    z-index: 30;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: rgba(5,4,5,.91);
-    backdrop-filter: blur(5px);
-    color: #eee5d8;
-    font-family: Georgia,serif;
-}
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = particle.color;
 
-#pauseOverlay.visible,
-#settingsOverlay.visible {
-    display: flex;
-}
-
-.extra-panel {
-    width: min(410px, 88%);
-    max-height: 90%;
-    overflow-y: auto;
-    padding: 32px;
-    background:
-        linear-gradient(145deg,#211819,#100d10 75%);
-    border: 1px solid #805b51;
-    box-shadow: 0 0 55px rgba(0,0,0,.85);
-    text-align: center;
-}
-
-.extra-panel h2 {
-    color: #e1c9b7;
-    font-family: Georgia,serif;
-    font-size: 27px;
-    font-weight: normal;
-    letter-spacing: 5px;
-    margin: 0 0 10px;
-}
-
-.extra-panel .panel-line {
-    width: 65px;
-    height: 2px;
-    background: #a74a4d;
-    margin: 18px auto 22px;
-}
-
-.extra-panel button,
-.extra-panel select {
-    display: block;
-    width: 100%;
-    margin-top: 13px;
-    padding: 13px;
-    color: #e8d9c9;
-    background: #261b1b;
-    border: 1px solid #76534b;
-    font-family: Georgia,serif;
-    letter-spacing: 2px;
-    cursor: pointer;
-    transition: .2s;
-}
-
-.extra-panel button:hover {
-    background: #57352f;
-    border-color: #c08d79;
-}
-
-.extra-panel input[type="range"] {
-    width: 100%;
-    accent-color: #ad5b58;
-    cursor: pointer;
-}
-
-.extra-panel label {
-    display: block;
-    text-align: left;
-    margin-top: 21px;
-    color: #d0b9a8;
-    font-size: 12px;
-    letter-spacing: 2px;
-}
-
-.extra-panel p {
-    color: #b5a59b;
-    font-size: 13px;
-    line-height: 1.7;
-}
-
-#volumeValue {
-    text-align: center;
-    margin: 7px 0;
-}
-
-#mainSettingsButton {
-    display: block;
-    margin: 13px auto 0;
-    min-width: 230px;
-    padding: 12px 22px;
-    color: #cbb7a9;
-    background: rgba(20,14,15,.75);
-    border: 1px solid #70504b;
-    font-family: Georgia,serif;
-    font-size: 11px;
-    letter-spacing: 3px;
-    cursor: pointer;
-    transition: .2s;
-}
-
-#mainSettingsButton:hover {
-    color: #fff0e2;
-    background: #3a2525;
-    border-color: #b17a6e;
-}
-
-.palace-decoration {
-    pointer-events: none;
-}
-`;
-
-document.head.appendChild(interfaceStyle);
-
-// ======================================================
-// SETTINGS AND PAUSE ELEMENTS
-// ======================================================
-
-const pauseButton = document.createElement("button");
-pauseButton.id = "pauseButton";
-pauseButton.textContent = "Ⅱ  PAUSE";
-gameArea.appendChild(pauseButton);
-
-const pauseOverlay = document.createElement("div");
-pauseOverlay.id = "pauseOverlay";
-
-pauseOverlay.innerHTML = `
-    <div class="extra-panel">
-        <h2>THE HALL IS WAITING</h2>
-        <div class="panel-line"></div>
-        <p>Your journey is paused.</p>
-        <button id="resumeGameButton">CONTINUE EXPLORING</button>
-        <button id="pauseSettingsButton">GAME SETTINGS</button>
-        <button id="mainMenuButton">RETURN TO TITLE</button>
-    </div>
-`;
-
-gameArea.appendChild(pauseOverlay);
-
-const settingsOverlay = document.createElement("div");
-settingsOverlay.id = "settingsOverlay";
-
-settingsOverlay.innerHTML = `
-    <div class="extra-panel">
-        <h2>GAME SETTINGS</h2>
-        <div class="panel-line"></div>
-
-        <label for="volumeSlider">MASTER VOLUME</label>
-        <input
-            id="volumeSlider"
-            type="range"
-            min="0"
-            max="100"
-            value="80"
-        >
-        <p id="volumeValue">80%</p>
-
-        <button id="muteButton">MUTE SOUND</button>
-
-        <label for="qualitySelect">GRAPHICS QUALITY</label>
-        <select id="qualitySelect">
-            <option value="low">LOW</option>
-            <option value="medium">MEDIUM</option>
-            <option value="high" selected>HIGH</option>
-        </select>
-
-        <button id="closeSettingsButton">BACK</button>
-    </div>
-`;
-
-gameArea.appendChild(settingsOverlay);
-
-// Main menu settings button
-const mainSettingsButton = document.createElement("button");
-mainSettingsButton.id = "mainSettingsButton";
-mainSettingsButton.textContent = "⚙  GAME SETTINGS";
-
-startButton.insertAdjacentElement(
-    "afterend",
-    mainSettingsButton
-);
-
-const volumeSlider = document.getElementById("volumeSlider");
-const volumeValue = document.getElementById("volumeValue");
-const muteButton = document.getElementById("muteButton");
-const qualitySelect = document.getElementById("qualitySelect");
-
-function openSettings() {
-    settingsOverlay.classList.add("visible");
-
-    volumeSlider.value = Math.round(savedVolume * 100);
-    volumeValue.textContent = `${volumeSlider.value}%`;
-
-    qualitySelect.value = graphicsQuality;
-
-    muteButton.textContent = soundMuted
-        ? "UNMUTE SOUND"
-        : "MUTE SOUND";
-}
-
-function closeSettings() {
-    settingsOverlay.classList.remove("visible");
-}
-
-volumeSlider.addEventListener("input", () => {
-    savedVolume = Number(volumeSlider.value) / 100;
-    volumeValue.textContent = `${volumeSlider.value}%`;
-
-    if (savedVolume > 0 && soundMuted) {
-        soundMuted = false;
-        muteButton.textContent = "MUTE SOUND";
+        ctx.beginPath();
+        ctx.arc(
+            particle.x,
+            particle.y,
+            particle.size,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
     }
 
-    applyVolume();
-});
-
-muteButton.addEventListener("click", () => {
-    soundMuted = !soundMuted;
-
-    muteButton.textContent = soundMuted
-        ? "UNMUTE SOUND"
-        : "MUTE SOUND";
-
-    applyVolume();
-});
-
-qualitySelect.addEventListener("change", () => {
-    graphicsQuality = qualitySelect.value;
-});
-
-mainSettingsButton.addEventListener("click", openSettings);
-
-document
-    .getElementById("pauseSettingsButton")
-    .addEventListener("click", openSettings);
-
-document
-    .getElementById("closeSettingsButton")
-    .addEventListener("click", closeSettings);
+    ctx.globalAlpha = 1;
+}
 
 // ======================================================
 // INPUT
 // ======================================================
 
-const keys = {};
-
 window.addEventListener("keydown", event => {
-    const key = event.key.toLowerCase();
+    keys[event.key.toLowerCase()] = true;
 
     if (
-        [
-            "arrowup",
-            "arrowdown",
-            "arrowleft",
-            "arrowright",
-            " "
-        ].includes(key)
+        event.key.startsWith("Arrow") ||
+        event.key === " "
     ) {
         event.preventDefault();
     }
 
-    keys[key] = true;
+    if (event.key.toLowerCase() === "e") {
+        interact();
+    }
 
-    if (key === "escape") {
-        if (settingsOverlay.classList.contains("visible")) {
-            closeSettings();
-        } else if (gamePaused) {
-            resumeGame();
-        } else {
-            pauseGame();
-        }
+    if (event.key === "Escape") {
+        togglePause();
     }
 });
 
@@ -945,1136 +1027,183 @@ window.addEventListener("keyup", event => {
     keys[event.key.toLowerCase()] = false;
 });
 
-window.addEventListener("blur", () => {
-    for (const key in keys) {
-        keys[key] = false;
-    }
-});
+function getMovementInput() {
+    let horizontal = 0;
+    let vertical = 0;
 
-function interactPressed() {
-    const down = keys["e"] || keys["enter"];
-    const pressed = down && !interactionWasDown;
-
-    interactionWasDown = down;
-    return pressed;
-}
-
-// ======================================================
-// COLLISION
-// ======================================================
-
-function isWallAtPixel(x, y) {
-    const col = Math.floor(x / TILE);
-    const row = Math.floor(y / TILE);
-
-    if (
-        row < 0 || row >= ROWS ||
-        col < 0 || col >= COLS
-    ) {
-        return true;
+    if (selectedDevice === "mobile") {
+        horizontal = joystickX;
+        vertical = joystickY;
+    } else {
+        if (keys["a"] || keys["arrowleft"]) horizontal -= 1;
+        if (keys["d"] || keys["arrowright"]) horizontal += 1;
+        if (keys["w"] || keys["arrowup"]) vertical -= 1;
+        if (keys["s"] || keys["arrowdown"]) vertical += 1;
     }
 
-    return currentMap[row][col] === "#";
-}
-
-function canMoveTo(x, y) {
-    const r = player.radius;
-
-    return (
-        !isWallAtPixel(x - r, y - r) &&
-        !isWallAtPixel(x + r, y - r) &&
-        !isWallAtPixel(x - r, y + r) &&
-        !isWallAtPixel(x + r, y + r)
+    const length = Math.sqrt(
+        horizontal * horizontal + vertical * vertical
     );
+
+    if (length > 1) {
+        horizontal /= length;
+        vertical /= length;
+    }
+
+    return { horizontal, vertical };
 }
 
 // ======================================================
 // PLAYER MOVEMENT
 // ======================================================
 
+let footstepTimer = 0;
+
 function updatePlayer(dt) {
-    let dx = 0;
-    let dy = 0;
+    const input = getMovementInput();
 
-    if (keys["arrowup"] || keys["w"]) dy--;
-    if (keys["arrowdown"] || keys["s"]) dy++;
-    if (keys["arrowleft"] || keys["a"]) dx--;
-    if (keys["arrowright"] || keys["d"]) dx++;
+    let dx = input.horizontal;
+    let dy = input.vertical;
 
-    player.moving = dx !== 0 || dy !== 0;
+    player.moving = Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05;
 
-    if (!player.moving) {
+    if (player.moving) {
+        if (Math.abs(dx) > Math.abs(dy)) {
+            player.direction = dx > 0 ? "right" : "left";
+        } else {
+            player.direction = dy > 0 ? "down" : "up";
+        }
+
+        const moveX = dx * player.speed * dt;
+        const moveY = dy * player.speed * dt;
+
+        if (!isBlocked(player.x + moveX, player.y, 10)) {
+            player.x += moveX;
+        }
+
+        if (!isBlocked(player.x, player.y + moveY, 10)) {
+            player.y += moveY;
+        }
+
+        player.frameTimer += dt;
+
+        if (player.frameTimer > 0.13) {
+            player.frame = (player.frame + 1) % 4;
+            player.frameTimer = 0;
+        }
+
+        footstepTimer -= dt;
+
+        if (footstepTimer <= 0) {
+            playFootstep();
+            footstepTimer = 0.32;
+        }
+    } else {
         player.frame = 0;
-        player.animationTimer = 0;
-        return;
     }
 
-    const length = Math.hypot(dx, dy);
-    dx /= length;
-    dy /= length;
-
-    if (Math.abs(dx) > Math.abs(dy)) {
-        player.direction = dx < 0 ? "left" : "right";
-    } else {
-        player.direction = dy < 0 ? "up" : "down";
-    }
-
-    const speed =
-        player.speed * (slowTimer > 0 ? 0.48 : 1);
-
-    const mx = dx * speed * dt;
-    const my = dy * speed * dt;
-
-    if (canMoveTo(player.x + mx, player.y)) {
-        player.x += mx;
-    }
-
-    if (canMoveTo(player.x, player.y + my)) {
-        player.y += my;
-    }
-
-    player.animationTimer += dt;
-
-    if (player.animationTimer >= 0.12) {
-        player.animationTimer = 0;
-        player.frame = (player.frame + 1) % 4;
+    if (player.invulnerable > 0) {
+        player.invulnerable -= dt;
     }
 }
 
 // ======================================================
-// SPRITE DRAWING
+// INTERACTION
 // ======================================================
 
-function drawAlignedSprite(
-    image,
-    fw,
-    fh,
-    bounds,
-    row,
-    frame,
-    x,
-    y,
-    width,
-    height
-) {
-    if (!image.complete || !image.naturalWidth) return;
+function interact() {
+    if (!gameRunning || gamePaused || gameEnded) return;
 
-    const index = row * 4 + frame;
-
-    const b = bounds[index] || {
-        x: 0,
-        y: 0,
-        w: fw,
-        h: fh
-    };
-
-    const maxW = Math.max(1, ...bounds.map(v => v.w));
-    const maxH = Math.max(1, ...bounds.map(v => v.h));
-
-    const scale = Math.min(
-        width / maxW,
-        height / maxH
+    const distanceToExit = Math.hypot(
+        player.x - exitDoor.x,
+        player.y - exitDoor.y
     );
 
-    const dw = b.w * scale;
-    const dh = b.h * scale;
-
-    ctx.drawImage(
-        image,
-        (index % 4) * fw + b.x,
-        Math.floor(index / 4) * fh + b.y,
-        b.w,
-        b.h,
-        x - dw / 2,
-        y - dh,
-        dw,
-        dh
-    );
-}
-
-function drawPlayer() {
-    if (
-        playerSprite.complete &&
-        playerSprite.naturalWidth &&
-        playerFrameWidth
-    ) {
-        drawAlignedSprite(
-            playerSprite,
-            playerFrameWidth,
-            playerFrameHeight,
-            playerFrameBounds,
-            directions[player.direction],
-            player.frame,
-            player.x,
-            player.y + 9,
-            68,
-            78
-        );
-    } else {
-        ctx.fillStyle = "#eee9df";
-
-        ctx.beginPath();
-        ctx.arc(
-            player.x,
-            player.y,
-            player.radius,
-            0,
-            Math.PI * 2
-        );
-        ctx.fill();
-    }
-}
-
-function drawMonster() {
-    if (
-        monsterSprite.complete &&
-        monsterSprite.naturalWidth &&
-        monsterFrameWidth
-    ) {
-        drawAlignedSprite(
-            monsterSprite,
-            monsterFrameWidth,
-            monsterFrameHeight,
-            monsterFrameBounds,
-            directions[monster.direction],
-            monster.frame,
-            monster.x,
-            monster.y + 10,
-            82,
-            94
-        );
-    } else {
-        ctx.fillStyle = "#4b1010";
-
-        ctx.beginPath();
-        ctx.arc(
-            monster.x,
-            monster.y,
-            21,
-            0,
-            Math.PI * 2
-        );
-        ctx.fill();
-    }
-}
-
-// ======================================================
-// PALACE FLOOR AND WALLS
-// ======================================================
-
-function drawFloor(x, y) {
-    const palettes = [
-        ["#302a27", "#1b1716"],
-        ["#29252c", "#17141a"],
-        ["#302b2b", "#1b1719"],
-        ["#2d292d", "#19161b"],
-        ["#2a202b", "#151019"]
-    ];
-
-    const palette = palettes[currentStage];
-
-    ctx.fillStyle = palette[0];
-    ctx.fillRect(x, y, TILE, TILE);
-
-    ctx.strokeStyle = "rgba(0,0,0,.3)";
-    ctx.strokeRect(x, y, TILE, TILE);
-
-    // Marble floor lines
-    ctx.strokeStyle = "rgba(185,160,135,.07)";
-    ctx.lineWidth = 1;
-
-    ctx.beginPath();
-    ctx.moveTo(x + 5, y + 5);
-    ctx.lineTo(x + 35, y + 35);
-    ctx.moveTo(x + 35, y + 5);
-    ctx.lineTo(x + 5, y + 35);
-    ctx.stroke();
-
-    // Small decorative floor squares
-    ctx.fillStyle = "rgba(220,190,150,.045)";
-    ctx.fillRect(x + 4, y + 4, 32, 32);
-
-    ctx.strokeStyle = "rgba(0,0,0,.3)";
-    ctx.strokeRect(x + 9, y + 9, 22, 22);
-}
-
-function drawWall(x, y) {
-    const colors = [
-        ["#211a19", "#49352e"],
-        ["#1b1920", "#40333e"],
-        ["#211c20", "#493b3d"],
-        ["#1d1b21", "#3e3743"],
-        ["#1d1420", "#493049"]
-    ];
-
-    const c = colors[currentStage];
-
-    ctx.fillStyle = c[0];
-    ctx.fillRect(x, y, TILE, TILE);
-
-    ctx.fillStyle = c[1];
-    ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
-
-    ctx.fillStyle = "rgba(0,0,0,.28)";
-    ctx.fillRect(x + 4, y + 29, TILE - 8, 5);
-
-    // Wall moulding
-    ctx.fillStyle = "rgba(205,165,125,.24)";
-    ctx.fillRect(x + 3, y + 4, TILE - 6, 2);
-    ctx.fillRect(x + 3, y + 34, TILE - 6, 2);
-
-    ctx.strokeStyle = "rgba(0,0,0,.5)";
-    ctx.strokeRect(x, y, TILE, TILE);
-}
-
-function drawMap() {
-    for (let row = 0; row < ROWS; row++) {
-        for (let col = 0; col < COLS; col++) {
-            const x = col * TILE;
-            const y = row * TILE;
-
-            if (currentMap[row][col] === "#") {
-                drawWall(x, y);
-            } else {
-                drawFloor(x, y);
-            }
+    if (distanceToExit < 65) {
+        if (exitDoor.unlocked) {
+            completeStage();
+        } else {
+            showMessage("THE EXIT IS LOCKED. FIND THE KEY.");
         }
     }
 }
 
 // ======================================================
-// PALACE DECORATIONS
+// MESSAGE SYSTEM
 // ======================================================
 
-function drawPillar(x, y) {
-    ctx.save();
+let messageText = "";
+let messageTimer = 0;
 
-    ctx.fillStyle = "#211a19";
-    ctx.fillRect(x + 9, y + 3, 22, 34);
-
-    ctx.fillStyle = "#5a4438";
-    ctx.fillRect(x + 12, y + 5, 16, 30);
-
-    ctx.fillStyle = "#94745b";
-    ctx.fillRect(x + 7, y + 4, 26, 4);
-    ctx.fillRect(x + 7, y + 32, 26, 4);
-
-    ctx.fillStyle = "rgba(220,190,150,.22)";
-    ctx.fillRect(x + 13, y + 8, 3, 23);
-
-    ctx.restore();
+function showMessage(text) {
+    messageText = text;
+    messageTimer = 2.5;
 }
 
-function drawPainting(x, y, variant = 0) {
-    ctx.save();
+// ======================================================
+// COLLECTING OBJECTS
+// ======================================================
 
-    ctx.fillStyle = "#241714";
-    ctx.fillRect(x + 5, y + 3, 30, 34);
+function updateCollectibles(dt) {
+    for (const page of pages) {
+        if (page.collected) continue;
 
-    ctx.fillStyle = "#98734e";
-    ctx.fillRect(x + 7, y + 5, 26, 30);
+        page.pulse += dt * 3;
 
-    ctx.fillStyle = "#171315";
-    ctx.fillRect(x + 10, y + 8, 20, 24);
-
-    if (variant % 3 === 0) {
-        ctx.fillStyle = "#4a3030";
-
-        ctx.beginPath();
-        ctx.arc(x + 20, y + 17, 6, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillRect(x + 15, y + 22, 10, 8);
-    } else if (variant % 3 === 1) {
-        ctx.fillStyle = "#645344";
-
-        ctx.beginPath();
-        ctx.moveTo(x + 13, y + 28);
-        ctx.lineTo(x + 20, y + 11);
-        ctx.lineTo(x + 27, y + 28);
-        ctx.fill();
-    } else {
-        ctx.fillStyle = "#40394a";
-        ctx.fillRect(x + 13, y + 11, 14, 17);
-
-        ctx.strokeStyle = "#a38a6d";
-        ctx.strokeRect(x + 13, y + 11, 14, 17);
-    }
-
-    ctx.strokeStyle = "#b18a5d";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x + 6, y + 4, 28, 32);
-
-    ctx.restore();
-}
-
-function drawCarpet(x, y, width, height) {
-    ctx.save();
-
-    ctx.fillStyle = "#492326";
-    ctx.fillRect(x, y, width, height);
-
-    ctx.strokeStyle = "#a17a51";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x + 3, y + 3, width - 6, height - 6);
-
-    ctx.strokeStyle = "rgba(205,165,120,.65)";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 8, y + 8, width - 16, height - 16);
-
-    ctx.fillStyle = "rgba(205,165,120,.55)";
-
-    for (let px = x + 12; px < x + width - 10; px += 18) {
-        ctx.fillRect(px, y + 5, 2, 4);
-        ctx.fillRect(px, y + height - 9, 2, 4);
-    }
-
-    ctx.restore();
-}
-
-function drawChandelier(x, y) {
-    ctx.save();
-
-    ctx.strokeStyle = "#a58a67";
-    ctx.lineWidth = 2;
-
-    ctx.beginPath();
-    ctx.moveTo(x + 20, y);
-    ctx.lineTo(x + 20, y + 12);
-    ctx.stroke();
-
-    ctx.fillStyle = "#8a704e";
-    ctx.fillRect(x + 8, y + 11, 24, 4);
-
-    ctx.strokeStyle = "#a58a67";
-    ctx.beginPath();
-    ctx.moveTo(x + 10, y + 13);
-    ctx.lineTo(x + 5, y + 20);
-    ctx.moveTo(x + 30, y + 13);
-    ctx.lineTo(x + 35, y + 20);
-    ctx.stroke();
-
-    ctx.fillStyle = "#e6c995";
-
-    for (const px of [5, 20, 35]) {
-        ctx.beginPath();
-        ctx.arc(x + px, y + 21, 3, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    if (graphicsQuality !== "low") {
-        const glow = ctx.createRadialGradient(
-            x + 20, y + 21, 1,
-            x + 20, y + 21, 28
+        const distance = Math.hypot(
+            player.x - page.x,
+            player.y - page.y
         );
 
-        glow.addColorStop(0, "rgba(255,210,145,.15)");
-        glow.addColorStop(1, "rgba(255,210,145,0)");
+        if (distance < 25) {
+            page.collected = true;
+            pagesCollected++;
 
-        ctx.fillStyle = glow;
-        ctx.fillRect(x - 10, y - 10, 60, 60);
-    }
+            playCollectSound();
+            createParticles(page.x, page.y, 14, "#e8d6a1");
 
-    ctx.restore();
-}
-
-function drawFurniture(x, y, type) {
-    ctx.save();
-
-    if (type === "table") {
-        ctx.fillStyle = "#302018";
-        ctx.fillRect(x + 5, y + 11, 30, 20);
-
-        ctx.fillStyle = "#76523a";
-        ctx.fillRect(x + 3, y + 8, 34, 6);
-
-        ctx.fillStyle = "#3b281e";
-        ctx.fillRect(x + 8, y + 30, 5, 7);
-        ctx.fillRect(x + 27, y + 30, 5, 7);
-    }
-
-    if (type === "chair") {
-        ctx.fillStyle = "#493027";
-        ctx.fillRect(x + 10, y + 9, 20, 22);
-
-        ctx.fillStyle = "#8b6144";
-        ctx.fillRect(x + 8, y + 5, 24, 5);
-
-        ctx.fillRect(x + 11, y + 29, 4, 7);
-        ctx.fillRect(x + 25, y + 29, 4, 7);
-    }
-
-    if (type === "cabinet") {
-        ctx.fillStyle = "#38251e";
-        ctx.fillRect(x + 5, y + 3, 30, 34);
-
-        ctx.strokeStyle = "#a07b52";
-        ctx.strokeRect(x + 8, y + 6, 24, 28);
-
-        ctx.fillStyle = "#9b7955";
-        ctx.fillRect(x + 18, y + 17, 3, 3);
-    }
-
-    ctx.restore();
-}
-
-function drawStageDecorations() {
-    // Central palace carpets
-    if (currentStage === 0) {
-        drawCarpet(280, 205, 240, 110);
-        drawCarpet(340, 60, 120, 70);
-
-        drawPainting(80, 40, 0);
-        drawPainting(680, 40, 1);
-        drawPainting(80, 420, 2);
-        drawPainting(680, 420, 0);
-
-        drawFurniture(120, 170, "table");
-        drawFurniture(640, 170, "table");
-        drawFurniture(120, 330, "chair");
-        drawFurniture(640, 330, "chair");
-    }
-
-    if (currentStage === 1) {
-        drawCarpet(250, 190, 300, 100);
-
-        for (let x = 2; x <= 17; x += 3) {
-            drawFurniture(x * TILE, 45, "cabinet");
-            drawFurniture(x * TILE, 410, "cabinet");
-        }
-
-        drawPainting(80, 150, 1);
-        drawPainting(680, 150, 2);
-    }
-
-    if (currentStage === 2) {
-        drawCarpet(300, 190, 200, 100);
-
-        for (let x = 2; x <= 16; x += 4) {
-            drawFurniture(x * TILE, 65, "table");
-            drawFurniture(x * TILE, 370, "table");
-        }
-
-        drawPainting(80, 40, 2);
-        drawPainting(680, 40, 0);
-    }
-
-    if (currentStage === 3) {
-        drawCarpet(260, 200, 280, 80);
-
-        for (let x = 2; x <= 16; x += 4) {
-            drawFurniture(x * TILE, 70, "chair");
-            drawFurniture(x * TILE, 370, "chair");
-        }
-
-        drawPainting(80, 40, 1);
-        drawPainting(680, 40, 2);
-    }
-
-    if (currentStage === 4) {
-        drawCarpet(240, 170, 320, 150);
-
-        drawPillar(80, 60);
-        drawPillar(680, 60);
-        drawPillar(80, 390);
-        drawPillar(680, 390);
-
-        drawPainting(160, 40, 0);
-        drawPainting(600, 40, 1);
-        drawPainting(160, 420, 2);
-        drawPainting(600, 420, 0);
-    }
-
-    // Wall paintings on the outer walls
-    for (let x = 2; x < 18; x += 4) {
-        if (currentMap[1][x] === "#") {
-            drawPainting(x * TILE, 0, x);
-        }
-
-        if (currentMap[11][x] === "#") {
-            drawPainting(x * TILE, 480, x + 1);
-        }
-    }
-
-    // Columns around the grand hall
-    const columns = [
-        [2, 2], [17, 2],
-        [2, 10], [17, 10]
-    ];
-
-    columns.forEach(([x, y]) => {
-        if (currentMap[y][x] !== "#") {
-            drawPillar(x * TILE, y * TILE);
-        }
-    });
-
-    // Chandeliers
-    drawChandelier(180, 45);
-    drawChandelier(380, 45);
-    drawChandelier(580, 45);
-
-    // Candles around the palace
-    const candlePositions = [
-        [2, 5], [17, 5],
-        [5, 10], [14, 10],
-        [9, 2], [10, 10]
-    ];
-
-    candlePositions.forEach(([x, y]) => {
-        if (currentMap[y][x] === "#") return;
-
-        const px = x * TILE;
-        const py = y * TILE;
-
-        ctx.fillStyle = "#493326";
-        ctx.fillRect(px + 15, py + 23, 10, 12);
-
-        ctx.fillStyle = "#c5a47b";
-        ctx.fillRect(px + 18, py + 17, 4, 8);
-
-        ctx.fillStyle = "#f4d8a0";
-
-        ctx.beginPath();
-        ctx.ellipse(
-            px + 20,
-            py + 16,
-            3,
-            5,
-            0,
-            0,
-            Math.PI * 2
-        );
-        ctx.fill();
-
-        if (graphicsQuality !== "low") {
-            const glow = ctx.createRadialGradient(
-                px + 20, py + 16, 1,
-                px + 20, py + 16, 32
-            );
-
-            glow.addColorStop(0, "rgba(255,210,150,.17)");
-            glow.addColorStop(1, "rgba(255,210,150,0)");
-
-            ctx.fillStyle = glow;
-            ctx.fillRect(px - 12, py - 16, 64, 64);
-        }
-    });
-}
-
-// ======================================================
-// PAGES
-// ======================================================
-
-function drawPages() {
-    pages.forEach(page => {
-        if (page.found) return;
-
-        const x = page.x * TILE + 20;
-        const y = page.y * TILE + 20;
-
-        const wave = Math.sin(animationTime * 3 + page.x) * 2;
-
-        ctx.save();
-        ctx.translate(x, y + wave);
-        ctx.rotate(-0.12);
-
-        if (graphicsQuality !== "low") {
-            ctx.shadowColor = "#e5d6a0";
-            ctx.shadowBlur = 10;
-        }
-
-        ctx.fillStyle = "#d6c79e";
-        ctx.fillRect(-7, -9, 14, 18);
-
-        ctx.shadowBlur = 0;
-
-        ctx.strokeStyle = "#79694c";
-        ctx.strokeRect(-7, -9, 14, 18);
-
-        ctx.strokeStyle = "#75674c";
-
-        ctx.beginPath();
-        ctx.moveTo(-4, -4);
-        ctx.lineTo(4, -4);
-        ctx.moveTo(-4, 0);
-        ctx.lineTo(3, 0);
-        ctx.moveTo(-4, 4);
-        ctx.lineTo(2, 4);
-        ctx.stroke();
-
-        ctx.restore();
-    });
-}
-
-function checkPages() {
-    pages.forEach(page => {
-        if (page.found) return;
-
-        const px = page.x * TILE + 20;
-        const py = page.y * TILE + 20;
-
-        if (
-            Math.hypot(
-                player.x - px,
-                player.y - py
-            ) < 23
-        ) {
-            page.found = true;
-            collectedPages++;
-
-            playPageSound();
             updateHUD();
-
-            if (!monster.active) {
-                monster.active = true;
-            }
-
-            if (collectedPages === pages.length) {
-                setStatus(
-                    currentStage === 0
-                        ? "THE EXIT IS NOW OPEN..."
-                        : "THE KEY HAS APPEARED..."
-                );
-            } else {
-                setStatus("YOU FOUND A LOST PAGE...");
-            }
+            showMessage("PAGE COLLECTED");
         }
-    });
-}
+    }
 
-// ======================================================
-// KEY
-// ======================================================
+    for (const key of keysInStage) {
+        if (key.collected) continue;
 
-function checkKey() {
-    const data = stages[currentStage];
-
-    if (
-        !data.key ||
-        keyCollected ||
-        collectedPages < pages.length
-    ) return;
-
-    const x = data.key[0] * TILE + 20;
-    const y = data.key[1] * TILE + 20;
-
-    if (
-        Math.hypot(
-            player.x - x,
-            player.y - y
-        ) < 25
-    ) {
-        keyCollected = true;
-
-        playTone(720, 0.35, 0.12);
-
-        setStatus(
-            "YOU FOUND THE KEY. FIND THE THREE SYMBOLS."
+        const distance = Math.hypot(
+            player.x - key.x,
+            player.y - key.y
         );
-    }
-}
 
-function drawKey() {
-    const data = stages[currentStage];
+        if (distance < 25) {
+            key.collected = true;
 
-    if (
-        !data.key ||
-        keyCollected ||
-        collectedPages < pages.length
-    ) return;
+            playKeySound();
+            createParticles(key.x, key.y, 18, "#e8c65a");
 
-    const x = data.key[0] * TILE + 20;
-    const y = data.key[1] * TILE + 20;
+            exitDoor.unlocked = true;
 
-    const wave = Math.sin(animationTime * 3) * 3;
-
-    ctx.save();
-    ctx.translate(x, y + wave);
-    ctx.rotate(-0.25);
-
-    if (graphicsQuality !== "low") {
-        ctx.shadowColor = "#e7c76d";
-        ctx.shadowBlur = 15;
-    }
-
-    ctx.strokeStyle = "#e5c36c";
-    ctx.lineWidth = 4;
-
-    ctx.beginPath();
-    ctx.arc(-3, -3, 6, 0, Math.PI * 2);
-    ctx.moveTo(3, 1);
-    ctx.lineTo(13, 11);
-    ctx.lineTo(9, 15);
-    ctx.moveTo(8, 6);
-    ctx.lineTo(4, 10);
-    ctx.stroke();
-
-    ctx.restore();
-}
-
-// ======================================================
-// SYMBOLS
-// ======================================================
-
-function drawSymbols() {
-    symbols.forEach(symbol => {
-        const x = symbol.x * TILE + 20;
-        const y = symbol.y * TILE + 20;
-
-        const activated = symbol.activated;
-
-        ctx.save();
-        ctx.translate(x, y);
-
-        if (graphicsQuality !== "low") {
-            ctx.shadowColor = activated
-                ? "#a9e5b1"
-                : "#a53b43";
-
-            ctx.shadowBlur = activated ? 15 : 5;
-        }
-
-        ctx.strokeStyle = activated
-            ? "#a9e5b1"
-            : "#a65358";
-
-        ctx.lineWidth = 2;
-
-        ctx.beginPath();
-        ctx.arc(0, 0, 11, 0, Math.PI * 2);
-
-        ctx.moveTo(-7, -7);
-        ctx.lineTo(7, 7);
-
-        ctx.moveTo(7, -7);
-        ctx.lineTo(-7, 7);
-
-        ctx.moveTo(0, -14);
-        ctx.lineTo(0, 14);
-
-        ctx.stroke();
-        ctx.restore();
-
-        if (activated) {
-            ctx.fillStyle = "#b7e8b9";
-            ctx.font = "12px monospace";
-            ctx.fillText("✓", x + 12, y - 10);
-        }
-    });
-}
-
-function updateSymbols() {
-    if (currentStage === 0 || !keyCollected) return;
-    if (!interactPressed()) return;
-
-    const next = symbols.find(
-        symbol => !symbol.activated
-    );
-
-    if (!next) return;
-
-    const x = next.x * TILE + 20;
-    const y = next.y * TILE + 20;
-
-    if (
-        Math.hypot(
-            player.x - x,
-            player.y - y
-        ) > 43
-    ) {
-        setStatus("GET CLOSER TO THE SYMBOL!");
-        return;
-    }
-
-    next.activated = true;
-    symbolProgress++;
-
-    playTone(
-        330 + symbolProgress * 110,
-        0.35,
-        0.12
-    );
-
-    setStatus(
-        `SYMBOLS ACTIVATED: ${symbolProgress}/3`
-    );
-
-    if (symbolProgress === 3) {
-        setStatus("THE EXIT SEAL HAS BEEN BROKEN!");
-    }
-}
-
-// ======================================================
-// TRAPS
-// ======================================================
-
-function drawTraps() {
-    traps.forEach(trap => {
-        const x = trap.x * TILE;
-        const y = trap.y * TILE;
-
-        const pulse =
-            0.5 + Math.sin(
-                animationTime * 4 + trap.x
-            ) * 0.2;
-
-        ctx.save();
-
-        if (trap.type === "floor") {
-            ctx.fillStyle = `rgba(130,35,35,${pulse})`;
-            ctx.fillRect(x + 5, y + 5, 30, 30);
-
-            ctx.strokeStyle = "#9a4940";
-            ctx.strokeRect(x + 5, y + 5, 30, 30);
-
-            ctx.fillStyle = "#d8b7a2";
-            ctx.fillRect(x + 18, y + 10, 4, 20);
-        }
-
-        if (trap.type === "spikes") {
-            ctx.fillStyle = "rgba(90,20,24,0.65)";
-            ctx.fillRect(x + 3, y + 4, 34, 32);
-
-            ctx.fillStyle = "#9a8e8c";
-
-            for (let i = 0; i < 4; i++) {
-                ctx.beginPath();
-                ctx.moveTo(x + 7 + i * 8, y + 31);
-                ctx.lineTo(x + 11 + i * 8, y + 10);
-                ctx.lineTo(x + 15 + i * 8, y + 31);
-                ctx.fill();
-            }
-        }
-
-        if (trap.type === "magic") {
-            ctx.strokeStyle = `rgba(170,65,100,${pulse})`;
-            ctx.lineWidth = 2;
-
-            ctx.beginPath();
-            ctx.arc(
-                x + 20,
-                y + 20,
-                13 + pulse * 3,
-                0,
-                Math.PI * 2
-            );
-
-            ctx.moveTo(x + 10, y + 10);
-            ctx.lineTo(x + 30, y + 30);
-
-            ctx.moveTo(x + 30, y + 10);
-            ctx.lineTo(x + 10, y + 30);
-
-            ctx.stroke();
-        }
-
-        if (trap.type === "ceiling") {
-            ctx.fillStyle = "#4a3837";
-            ctx.fillRect(x + 4, y + 3, 32, 8);
-
-            ctx.fillStyle = "#9a7770";
-            ctx.fillRect(x + 7, y + 11, 3, 5);
-            ctx.fillRect(x + 18, y + 11, 3, 5);
-            ctx.fillRect(x + 29, y + 11, 3, 5);
-        }
-
-        ctx.restore();
-    });
-}
-
-function updateTraps(dt) {
-    if (trapCooldown > 0) trapCooldown -= dt;
-    if (trapFlash > 0) trapFlash -= dt;
-    if (slowTimer > 0) slowTimer -= dt;
-
-    if (trapCooldown > 0) return;
-
-    for (const trap of traps) {
-        const x = trap.x * TILE + 20;
-        const y = trap.y * TILE + 20;
-
-        if (
-            Math.hypot(
-                player.x - x,
-                player.y - y
-            ) < 19
-        ) {
-            trapCooldown = 1.8;
-            slowTimer = 1.25;
-            trapFlash = 0.35;
-
-            playTrapSound();
-
-            if (trap.type === "ceiling") {
-                setStatus("A TRAP HAS BLOCKED YOUR WAY!");
-            } else if (trap.type === "magic") {
-                setStatus("A CURSED SYMBOL HAS SLOWED YOU!");
-            } else if (trap.type === "spikes") {
-                setStatus("DANGER! WATCH YOUR STEP!");
-            } else {
-                setStatus("YOU TRIGGERED A FLOOR TRAP!");
-            }
-
-            break;
-        }
-    }
-}
-
-// ======================================================
-// EXIT
-// ======================================================
-
-function exitUnlocked() {
-    if (currentStage === 0) {
-        return collectedPages >= pages.length;
-    }
-
-    return (
-        collectedPages >= pages.length &&
-        keyCollected &&
-        symbolProgress >= 3
-    );
-}
-
-function drawExit() {
-    const x = 18 * TILE;
-    const y = 9 * TILE;
-
-    const unlocked = exitUnlocked();
-
-    // Grand exit door
-    ctx.fillStyle = unlocked ? "#28452d" : "#291b1a";
-    ctx.fillRect(x + 3, y + 1, 34, 38);
-
-    ctx.strokeStyle = unlocked ? "#8cc77d" : "#a17a51";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(x + 3, y + 1, 34, 38);
-
-    ctx.fillStyle = "#17100f";
-    ctx.fillRect(x + 8, y + 6, 24, 32);
-
-    ctx.strokeStyle = "#a17a51";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 11, y + 9, 18, 26);
-
-    ctx.fillStyle = unlocked ? "#a7d78a" : "#9b4940";
-
-    ctx.beginPath();
-    ctx.arc(x + 28, y + 21, 2, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (unlocked && graphicsQuality !== "low") {
-        ctx.shadowColor = "#9be58c";
-        ctx.shadowBlur = 15;
-        ctx.strokeStyle = "#b6e9a5";
-        ctx.strokeRect(x + 8, y + 5, 24, 32);
-        ctx.shadowBlur = 0;
-    }
-}
-
-function checkExit() {
-    if (!exitUnlocked()) return;
-
-    const x = 18 * TILE + 20;
-    const y = 9 * TILE + 20;
-
-    if (
-        Math.hypot(
-            player.x - x,
-            player.y - y
-        ) < 24
-    ) {
-        completeStage();
-    }
-}
-
-// ======================================================
-// PATHFINDING
-// ======================================================
-
-function findPath(startX, startY, targetX, targetY) {
-    const start = {
-        x: Math.floor(startX / TILE),
-        y: Math.floor(startY / TILE)
-    };
-
-    const target = {
-        x: Math.floor(targetX / TILE),
-        y: Math.floor(targetY / TILE)
-    };
-
-    const queue = [start];
-    const visited = new Set();
-    const previous = new Map();
-
-    const key = (x, y) => `${x},${y}`;
-
-    visited.add(key(start.x, start.y));
-
-    const dirs = [
-        [0, -1],
-        [0, 1],
-        [-1, 0],
-        [1, 0]
-    ];
-
-    while (queue.length) {
-        const current = queue.shift();
-
-        if (
-            current.x === target.x &&
-            current.y === target.y
-        ) {
-            const path = [];
-
-            let currentKey = key(target.x, target.y);
-
-            while (
-                currentKey !== key(start.x, start.y)
-            ) {
-                const [x, y] = currentKey.split(",").map(Number);
-
-                path.unshift({
-                    x: x * TILE + 20,
-                    y: y * TILE + 20
-                });
-
-                currentKey = previous.get(currentKey);
-
-                if (!currentKey) break;
-            }
-
-            return path;
-        }
-
-        for (const [dx, dy] of dirs) {
-            const nx = current.x + dx;
-            const ny = current.y + dy;
-
-            if (
-                nx < 0 || nx >= COLS ||
-                ny < 0 || ny >= ROWS ||
-                currentMap[ny][nx] === "#"
-            ) {
-                continue;
-            }
-
-            const nextKey = key(nx, ny);
-
-            if (visited.has(nextKey)) continue;
-
-            visited.add(nextKey);
-
-            previous.set(
-                nextKey,
-                key(current.x, current.y)
-            );
-
-            queue.push({ x: nx, y: ny });
+            showMessage("YOU FOUND THE EXIT KEY.");
         }
     }
 
-    return [];
+    for (const symbol of symbols) {
+        if (symbol.collected) continue;
+
+        const distance = Math.hypot(
+            player.x - symbol.x,
+            player.y - symbol.y
+        );
+
+        if (distance < 23) {
+            symbol.collected = true;
+
+            playCollectSound();
+            createParticles(symbol.x, symbol.y, 12, "#a98bd8");
+
+            showMessage("AN ANCIENT SYMBOL...");
+        }
+    }
 }
 
 // ======================================================
@@ -2082,202 +1211,614 @@ function findPath(startX, startY, targetX, targetY) {
 // ======================================================
 
 function updateMonster(dt) {
-    if (!monster.active) return;
-
-    monster.pathTimer -= dt;
-
-    if (monster.pathTimer <= 0) {
-        monster.path = findPath(
-            monster.x,
-            monster.y,
-            player.x,
-            player.y
-        );
-
-        monster.pathTimer = Math.max(
-            0.12,
-            0.35 - currentStage * 0.045
-        );
-    }
-
-    if (monster.path.length) {
-        const target = monster.path[0];
-
-        const dx = target.x - monster.x;
-        const dy = target.y - monster.y;
-
-        const distance = Math.hypot(dx, dy);
-
-        if (distance < 5) {
-            monster.path.shift();
-        } else {
-            const vx = dx / distance;
-            const vy = dy / distance;
-
-            if (Math.abs(vx) > Math.abs(vy)) {
-                monster.direction = vx < 0 ? "left" : "right";
-            } else {
-                monster.direction = vy < 0 ? "up" : "down";
-            }
-
-            const chaseSpeed =
-                monster.speed + (distance < 150 ? 5 : 0);
-
-            monster.x += vx * chaseSpeed * dt;
-            monster.y += vy * chaseSpeed * dt;
-        }
-    }
-
-    monster.animationTimer += dt;
-
-    if (monster.animationTimer >= 0.13) {
-        monster.animationTimer = 0;
-        monster.frame = (monster.frame + 1) % 4;
-    }
-
-    if (
-        Math.hypot(
-            player.x - monster.x,
-            player.y - monster.y
-        ) < 27
-    ) {
-        endGame(false);
-    }
-}
-
-// ======================================================
-// LIGHTING
-// ======================================================
-
-function drawDarkness() {
-    let radius = monster.active ? 155 : 190;
-
-    if (graphicsQuality === "medium") {
-        radius -= 12;
-    }
-
-    if (graphicsQuality === "low") {
-        radius -= 35;
-    }
-
-    if (currentStage >= 2 && graphicsQuality === "high") {
-        radius += Math.sin(
-            animationTime * (8 + currentStage)
-        ) * 5;
-    }
-
-    ctx.save();
-
-    const darkness = ctx.createRadialGradient(
-        player.x,
-        player.y,
-        15,
-        player.x,
-        player.y,
-        radius
-    );
-
-    darkness.addColorStop(0, "rgba(0,0,0,0.04)");
-    darkness.addColorStop(0.25, "rgba(0,0,0,0.12)");
-    darkness.addColorStop(0.50, "rgba(0,0,0,0.38)");
-    darkness.addColorStop(0.75, "rgba(0,0,0,0.72)");
-    darkness.addColorStop(
-        1,
-        graphicsQuality === "low"
-            ? "rgba(0,0,0,0.91)"
-            : "rgba(0,0,0,0.96)"
-    );
-
-    ctx.fillStyle = darkness;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-    // White light around the player
-    const whiteLight = ctx.createRadialGradient(
-        player.x,
-        player.y,
-        5,
-        player.x,
-        player.y,
-        radius * 0.78
-    );
-
-    whiteLight.addColorStop(0, "rgba(255,255,255,0.23)");
-    whiteLight.addColorStop(0.35, "rgba(255,255,255,0.13)");
-    whiteLight.addColorStop(0.70, "rgba(255,255,255,0.045)");
-    whiteLight.addColorStop(1, "rgba(255,255,255,0)");
-
-    ctx.fillStyle = whiteLight;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-    ctx.restore();
-}
-
-function drawMonsterWarning() {
-    if (!monster.active) return;
+    if (!monster.active || !gameRunning) return;
 
     const distance = Math.hypot(
         player.x - monster.x,
         player.y - monster.y
     );
 
-    if (distance > 250) return;
+    if (distance < monster.detectionRange) {
+        monster.alert = true;
+        monster.lastKnownX = player.x;
+        monster.lastKnownY = player.y;
+    }
 
-    const intensity = Math.max(0, 1 - distance / 250);
-    const pulse = 0.025 + Math.sin(animationTime * 5) * 0.012;
+    if (monster.alert && distance < monster.chaseRange) {
+        const dx = player.x - monster.x;
+        const dy = player.y - monster.y;
 
-    ctx.fillStyle =
-        `rgba(115,0,0,${intensity * pulse})`;
+        const length = Math.hypot(dx, dy) || 1;
 
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        const moveX = dx / length * monster.speed * dt;
+        const moveY = dy / length * monster.speed * dt;
+
+        const nextX = monster.x + moveX;
+        const nextY = monster.y + moveY;
+
+        if (!isBlocked(nextX, monster.y, 12)) {
+            monster.x = nextX;
+        }
+
+        if (!isBlocked(monster.x, nextY, 12)) {
+            monster.y = nextY;
+        }
+
+        if (Math.abs(dx) > Math.abs(dy)) {
+            monster.direction = dx > 0 ? "right" : "left";
+        } else {
+            monster.direction = dy > 0 ? "down" : "up";
+        }
+    }
+
+    monster.frameTimer += dt;
+
+    if (monster.frameTimer > 0.16) {
+        monster.frame = (monster.frame + 1) % 4;
+        monster.frameTimer = 0;
+    }
+
+    if (distance < 25 && player.invulnerable <= 0) {
+        player.health -= 25;
+        player.invulnerable = 1.5;
+
+        playScareSound();
+
+        const pushX = player.x - monster.x;
+        const pushY = player.y - monster.y;
+        const length = Math.hypot(pushX, pushY) || 1;
+
+        const newX = player.x + pushX / length * 35;
+        const newY = player.y + pushY / length * 35;
+
+        if (!isBlocked(newX, player.y, 10)) {
+            player.x = newX;
+        }
+
+        if (!isBlocked(player.x, newY, 10)) {
+            player.y = newY;
+        }
+
+        if (player.health <= 0) {
+            endGame();
+        }
+    }
 }
 
-function drawVignette() {
-    if (graphicsQuality === "low") return;
+// ======================================================
+// CAMERA
+// ======================================================
 
-    const gradient = ctx.createRadialGradient(
-        WIDTH / 2,
-        HEIGHT / 2,
-        120,
-        WIDTH / 2,
-        HEIGHT / 2,
-        490
+function updateCamera() {
+    camera.x = player.x - canvas.width / 2;
+    camera.y = player.y - canvas.height / 2;
+
+    camera.x = Math.max(
+        0,
+        Math.min(WORLD_WIDTH - canvas.width, camera.x)
     );
 
-    gradient.addColorStop(0, "rgba(0,0,0,0)");
-    gradient.addColorStop(1, "rgba(0,0,0,0.42)");
-
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    camera.y = Math.max(
+        0,
+        Math.min(WORLD_HEIGHT - canvas.height, camera.y)
+    );
 }
 
-function drawTrapFlash() {
-    if (trapFlash <= 0) return;
+// ======================================================
+// DRAW FLOOR
+// ======================================================
 
-    ctx.fillStyle =
-        `rgba(150,15,20,${trapFlash * 0.35})`;
+function drawFloor() {
+    ctx.fillStyle = "#24211f";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+        for (let x = 0; x < MAP_WIDTH; x++) {
+            const tileX = x * TILE_SIZE - camera.x;
+            const tileY = y * TILE_SIZE - camera.y;
+
+            if (map[y][x] === WALL) {
+                drawWallTile(tileX, tileY, x, y);
+            } else {
+                drawFloorTile(tileX, tileY, x, y);
+            }
+        }
+    }
+}
+
+function drawFloorTile(x, y, tileX, tileY) {
+    const alternate = (tileX + tileY) % 2 === 0;
+
+    ctx.fillStyle = alternate ? "#39312b" : "#332c27";
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+    ctx.strokeStyle = "rgba(0,0,0,0.12)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+}
+
+function drawWallTile(x, y, tileX, tileY) {
+    const alternate = (tileX + tileY) % 2 === 0;
+
+    ctx.fillStyle = alternate ? "#51463d" : "#463c35";
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+    ctx.fillStyle = "rgba(255,255,255,0.07)";
+    ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, 4);
+
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.fillRect(x + 2, y + TILE_SIZE - 5, TILE_SIZE - 4, 3);
+
+    ctx.strokeStyle = "#241f1b";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+
+    if (tileY > 0 && map[tileY - 1][tileX] === FLOOR) {
+        ctx.fillStyle = "#68594c";
+        ctx.fillRect(x, y, TILE_SIZE, 5);
+    }
+}
+
+// ======================================================
+// DECORATIONS DRAWING
+// ======================================================
+
+function drawDecorations() {
+    for (const decoration of decorations) {
+        const x = decoration.x - camera.x;
+        const y = decoration.y - camera.y;
+
+        if (
+            x < -60 ||
+            y < -60 ||
+            x > canvas.width + 60 ||
+            y > canvas.height + 60
+        ) {
+            continue;
+        }
+
+        if (decoration.type === "candle") {
+            drawCandle(x, y, decoration.flicker);
+        } else if (decoration.type === "vase") {
+            drawVase(x, y);
+        } else if (decoration.type === "rug") {
+            drawRug(x, y);
+        } else if (decoration.type === "painting") {
+            drawPainting(x, y);
+        }
+    }
+}
+
+function drawCandle(x, y, flicker) {
+    const time = performance.now() / 180 + flicker;
+    const flameSize = 4 + Math.sin(time) * 1.5;
+
+    ctx.fillStyle = "#9d8a73";
+    ctx.fillRect(x - 5, y - 4, 10, 14);
+
+    ctx.fillStyle = "#e0d2b4";
+    ctx.fillRect(x - 4, y - 6, 8, 3);
+
+    ctx.fillStyle = "#fff2b7";
+    ctx.beginPath();
+    ctx.ellipse(
+        x,
+        y - 11,
+        3,
+        flameSize,
+        0,
+        0,
+        Math.PI * 2
+    );
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255,220,130,0.08)";
+    ctx.beginPath();
+    ctx.arc(x, y - 8, 25 + flameSize, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function drawVase(x, y) {
+    ctx.fillStyle = "#65504a";
+
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y - 8);
+    ctx.lineTo(x + 8, y - 8);
+    ctx.lineTo(x + 10, y + 8);
+    ctx.lineTo(x + 5, y + 13);
+    ctx.lineTo(x - 5, y + 13);
+    ctx.lineTo(x - 10, y + 8);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "#9b7a66";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+}
+
+function drawRug(x, y) {
+    ctx.fillStyle = "#542d2b";
+    ctx.fillRect(x - 15, y - 10, 30, 20);
+
+    ctx.strokeStyle = "#b18a60";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 12, y - 7, 24, 14);
+
+    ctx.fillStyle = "#b18a60";
+    ctx.fillRect(x - 2, y - 2, 4, 4);
+}
+
+function drawPainting(x, y) {
+    ctx.fillStyle = "#30251e";
+    ctx.fillRect(x - 12, y - 17, 24, 34);
+
+    ctx.fillStyle = "#9c805c";
+    ctx.fillRect(x - 9, y - 14, 18, 28);
+
+    ctx.fillStyle = "#40352e";
+    ctx.fillRect(x - 6, y - 11, 12, 22);
+
+    ctx.fillStyle = "#a18b70";
+    ctx.beginPath();
+    ctx.arc(x, y - 4, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#352d27";
+    ctx.fillRect(x - 4, y + 1, 8, 7);
+}
+
+// ======================================================
+// DRAW COLLECTIBLES
+// ======================================================
+
+function drawCollectibles() {
+    for (const page of pages) {
+        if (page.collected) continue;
+
+        const x = page.x - camera.x;
+        const y = page.y - camera.y;
+
+        const pulse = Math.sin(page.pulse) * 2;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(-0.12);
+
+        ctx.fillStyle = "#e4d7b9";
+        ctx.fillRect(-7, -10 + pulse, 14, 20);
+
+        ctx.strokeStyle = "#8d795d";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-7, -10 + pulse, 14, 20);
+
+        ctx.strokeStyle = "#77664f";
+        ctx.beginPath();
+        ctx.moveTo(-4, -4 + pulse);
+        ctx.lineTo(4, -4 + pulse);
+        ctx.moveTo(-4, 0 + pulse);
+        ctx.lineTo(3, 0 + pulse);
+        ctx.moveTo(-4, 4 + pulse);
+        ctx.lineTo(2, 4 + pulse);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    for (const key of keysInStage) {
+        if (key.collected) continue;
+
+        const x = key.x - camera.x;
+        const y = key.y - camera.y;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.sin(performance.now() / 500) * 0.12);
+
+        ctx.strokeStyle = "#d9b84f";
+        ctx.lineWidth = 4;
+
+        ctx.beginPath();
+        ctx.arc(-4, -5, 6, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(2, 0);
+        ctx.lineTo(12, 10);
+        ctx.lineTo(9, 13);
+        ctx.moveTo(7, 6);
+        ctx.lineTo(4, 9);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    for (const symbol of symbols) {
+        if (symbol.collected) continue;
+
+        const x = symbol.x - camera.x;
+        const y = symbol.y - camera.y;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(performance.now() / 1800);
+
+        ctx.strokeStyle = "#b49adf";
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(9, 0);
+        ctx.lineTo(0, 10);
+        ctx.lineTo(-9, 0);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.restore();
+    }
+}
+
+// ======================================================
+// DRAW EXIT
+// ======================================================
+
+function drawExit() {
+    const x = exitDoor.x - camera.x;
+    const y = exitDoor.y - camera.y;
+
+    ctx.fillStyle = "#241c19";
+    ctx.fillRect(x - 18, y - 25, 36, 50);
+
+    ctx.fillStyle = exitDoor.unlocked ? "#4d6a4d" : "#603d36";
+    ctx.fillRect(x - 14, y - 21, 28, 46);
+
+    ctx.strokeStyle = "#9a8061";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x - 18, y - 25, 36, 50);
+
+    ctx.fillStyle = "#d6b76d";
+    ctx.beginPath();
+    ctx.arc(x + 8, y, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (exitDoor.unlocked) {
+        ctx.fillStyle = "rgba(160,220,150,0.14)";
+        ctx.beginPath();
+        ctx.arc(x, y, 35, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+// ======================================================
+// DRAW PLAYER
+// ======================================================
+
+function drawPlayer() {
+    const x = player.x - camera.x;
+    const y = player.y - camera.y;
+
+    if (player.invulnerable > 0 && Math.floor(performance.now() / 90) % 2 === 0) {
+        return;
+    }
+
+    if (playerSpriteLoaded) {
+        const frameWidth = playerImage.width / 4;
+        const frameHeight = playerImage.height / 4;
+
+        let row = 0;
+
+        if (player.direction === "down") row = 0;
+        if (player.direction === "left") row = 1;
+        if (player.direction === "right") row = 2;
+        if (player.direction === "up") row = 3;
+
+        const frame = player.moving ? player.frame : 0;
+
+        ctx.drawImage(
+            playerImage,
+            frame * frameWidth,
+            row * frameHeight,
+            frameWidth,
+            frameHeight,
+            x - 21,
+            y - 25,
+            42,
+            50
+        );
+    } else {
+        ctx.fillStyle = "#d9d4cc";
+        ctx.beginPath();
+        ctx.arc(x, y - 8, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#3b4a57";
+        ctx.fillRect(x - 8, y, 16, 19);
+    }
+}
+
+// ======================================================
+// DRAW MONSTER
+// ======================================================
+
+function drawMonster() {
+    if (!monster.active) return;
+
+    const x = monster.x - camera.x;
+    const y = monster.y - camera.y;
+
+    if (monsterSpriteLoaded) {
+        const frameWidth = monsterImage.width / 4;
+        const frameHeight = monsterImage.height / 4;
+
+        let row = 0;
+
+        if (monster.direction === "down") row = 0;
+        if (monster.direction === "left") row = 1;
+        if (monster.direction === "right") row = 2;
+        if (monster.direction === "up") row = 3;
+
+        ctx.drawImage(
+            monsterImage,
+            monster.frame * frameWidth,
+            row * frameHeight,
+            frameWidth,
+            frameHeight,
+            x - 39,
+            y - 44,
+            78,
+            88
+        );
+    } else {
+        ctx.fillStyle = "#171316";
+        ctx.beginPath();
+        ctx.ellipse(x, y, 17, 24, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#c22b2b";
+        ctx.fillRect(x - 8, y - 8, 5, 4);
+        ctx.fillRect(x + 3, y - 8, 5, 4);
+    }
+}
+
+// ======================================================
+// LIGHTING SYSTEM
+// ======================================================
+
+function drawLighting() {
+    const playerX = player.x - camera.x;
+    const playerY = player.y - camera.y;
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(0,0,0,0.91)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.globalCompositeOperation = "destination-out";
+
+    const light = ctx.createRadialGradient(
+        playerX,
+        playerY,
+        15,
+        playerX,
+        playerY,
+        player.lightRadius
+    );
+
+    light.addColorStop(0, "rgba(255,255,255,1)");
+    light.addColorStop(0.45, "rgba(255,255,255,0.95)");
+    light.addColorStop(0.75, "rgba(255,255,255,0.5)");
+    light.addColorStop(1, "rgba(255,255,255,0)");
+
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    ctx.arc(
+        playerX,
+        playerY,
+        player.lightRadius,
+        0,
+        Math.PI * 2
+    );
+    ctx.fill();
+
+    for (const decoration of decorations) {
+        if (decoration.type !== "candle") continue;
+
+        const x = decoration.x - camera.x;
+        const y = decoration.y - camera.y;
+
+        const candleLight = ctx.createRadialGradient(
+            x,
+            y - 8,
+            2,
+            x,
+            y - 8,
+            48
+        );
+
+        candleLight.addColorStop(0, "rgba(255,255,255,0.55)");
+        candleLight.addColorStop(1, "rgba(255,255,255,0)");
+
+        ctx.fillStyle = candleLight;
+        ctx.beginPath();
+        ctx.arc(x, y - 8, 48, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+
+    ctx.save();
+
+    const edge = ctx.createRadialGradient(
+        canvas.width / 2,
+        canvas.height / 2,
+        120,
+        canvas.width / 2,
+        canvas.height / 2,
+        440
+    );
+
+    edge.addColorStop(0, "rgba(0,0,0,0)");
+    edge.addColorStop(1, "rgba(0,0,0,0.55)");
+
+    ctx.fillStyle = edge;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.restore();
 }
 
 // ======================================================
 // HUD
 // ======================================================
 
-function setStatus(message) {
+function updateHUD() {
+    if (pagesLabel) {
+        pagesLabel.textContent = `Pages: ${pagesCollected}/${totalPages}`;
+    }
+
     if (statusLabel) {
-        statusLabel.textContent = message;
+        statusLabel.textContent = `Health: ${player.health}`;
     }
 }
 
-function updateHUD() {
-    if (pagesLabel) {
-        pagesLabel.textContent =
-            `PAGES ${collectedPages} / ${pages.length}`;
-    }
+function drawHUD() {
+    ctx.save();
 
-    if (chapterLabel) {
-        chapterLabel.textContent =
-            `CHAPTER 0${currentStage + 1} — ${stageNames[currentStage]}`;
+    ctx.fillStyle = "rgba(0,0,0,0.5)";
+    ctx.fillRect(10, 10, 150, 44);
+
+    ctx.fillStyle = "#e6dcc8";
+    ctx.font = "15px Arial";
+    ctx.fillText(`Pages: ${pagesCollected}/${totalPages}`, 20, 28);
+    ctx.fillText(`Health: ${player.health}`, 20, 46);
+
+    ctx.restore();
+
+    if (messageTimer > 0) {
+        ctx.save();
+
+        ctx.font = "bold 16px Arial";
+        ctx.textAlign = "center";
+
+        const width = Math.min(
+            canvas.width - 40,
+            ctx.measureText(messageText).width + 40
+        );
+
+        ctx.fillStyle = "rgba(0,0,0,0.7)";
+        ctx.fillRect(
+            canvas.width / 2 - width / 2,
+            canvas.height - 65,
+            width,
+            38
+        );
+
+        ctx.fillStyle = "#f0e8d8";
+        ctx.fillText(
+            messageText,
+            canvas.width / 2,
+            canvas.height - 41
+        );
+
+        ctx.restore();
     }
 }
 
@@ -2285,358 +1826,314 @@ function updateHUD() {
 // STAGE SETUP
 // ======================================================
 
-function makeTileWalkable(x, y) {
-    if (
-        x <= 0 || x >= COLS - 1 ||
-        y <= 0 || y >= ROWS - 1
-    ) {
-        return;
-    }
-
-    const rows = currentMap.map(row => row.split(""));
-    rows[y][x] = ".";
-    currentMap = rows.map(row => row.join(""));
-}
-
 function setupStage() {
-    const data = stages[currentStage];
+    loadMap(currentStage);
 
-    currentMap = data.map;
+    resetPlayer();
+    resetMonster();
 
-    const importantTiles = [
-        ...data.pages,
-        ...(data.key ? [data.key] : []),
-        ...data.symbols,
-        ...data.traps.map(t => [t.x, t.y]),
-        data.monsterSpawn,
-        [18, 9],
-        [1, 1]
-    ];
+    createCollectibles();
+    createDecorations();
 
-    importantTiles.forEach(([x, y]) => {
-        makeTileWalkable(x, y);
-    });
+    particles = [];
 
-    pages = data.pages.map(([x, y]) => ({
-        x,
-        y,
-        found: false
-    }));
-
-    traps = data.traps.map(trap => ({ ...trap }));
-
-    symbols = data.symbols.map(([x, y]) => ({
-        x,
-        y,
-        activated: false
-    }));
-
-    collectedPages = 0;
-    keyCollected = false;
-    symbolProgress = 0;
-
-    monster.x = data.monsterSpawn[0] * TILE + 20;
-    monster.y = data.monsterSpawn[1] * TILE + 20;
-
-    monster.speed = stageMonsterSpeeds[currentStage];
-    monster.direction = "down";
-    monster.frame = 0;
-    monster.animationTimer = 0;
-    monster.active = false;
-    monster.path = [];
-    monster.pathTimer = 0;
-
-    player.x = 60;
-    player.y = 60;
-    player.direction = "down";
-    player.frame = 0;
-    player.animationTimer = 0;
-    player.moving = false;
-
-    trapCooldown = 0;
-    trapFlash = 0;
-    slowTimer = 0;
+    totalPages = pages.length;
+    pagesCollected = 0;
 
     updateHUD();
 
-    setStatus(
-        currentStage === 0
-            ? "EXPLORE THE MANSION. FIND THE LOST PAGES."
-            : "EXPLORE THE PLACE. FIND THE PAGES."
-    );
-}
-
-// ======================================================
-// STAGE TRANSITIONS
-// ======================================================
-
-function completeStage() {
-    if (gameEnded) return;
-
-    gameEnded = true;
-    gameRunning = false;
-    gamePaused = false;
-
-    pauseButton.style.display = "none";
-
-    playEndSound(true);
-
-    menu.classList.remove("hidden");
-
-    if (currentStage < 4) {
-        transitionPending = true;
-
-        menuTitle.textContent =
-            `CHAPTER ${currentStage + 1} COMPLETED`;
-
-        menuText.textContent =
-            `You escaped ${stageNames[currentStage]}. But the next place is waiting for you...`;
-
-        startButton.textContent =
-            `ENTER CHAPTER ${currentStage + 2}`;
-    } else {
-        transitionPending = false;
-
-        menuTitle.textContent = "THE END";
-
-        menuText.textContent =
-            "You escaped the Heart of Darkness. The whispers have finally stopped... for now.";
-
-        startButton.textContent = "PLAY AGAIN";
-    }
-}
-
-function endGame(won) {
-    if (gameEnded) return;
-
-    gameEnded = true;
-    gameRunning = false;
-    gamePaused = false;
-
-    pauseButton.style.display = "none";
-
-    playEndSound(won);
-
-    menu.classList.remove("hidden");
-
-    menuTitle.textContent =
-        won ? "YOU ESCAPED" : "IT FOUND YOU";
-
-    menuText.textContent = won
-        ? "You escaped this place."
-        : "The darkness has caught you. Try again...";
-
-    startButton.textContent = "TRY AGAIN";
-}
-
-// ======================================================
-// DRAW GAME
-// ======================================================
-
-function drawGame() {
-    ctx.clearRect(0, 0, WIDTH, HEIGHT);
-
-    drawMap();
-    drawStageDecorations();
-
-    drawTraps();
-    drawSymbols();
-    drawExit();
-    drawPages();
-    drawKey();
-
-    drawDarkness();
-
-    if (monster.active) {
-        drawMonster();
+    if (menuTitle) {
+        menuTitle.textContent = stageNames[currentStage];
     }
 
-    drawPlayer();
+    if (menuText) {
+        menuText.textContent = stageDescriptions[currentStage];
+    }
 
-    drawMonsterWarning();
-    drawVignette();
-    drawTrapFlash();
+    exitDoor.unlocked = false;
+
+    updateCamera();
 }
 
 // ======================================================
-// UPDATE
+// GAME START
 // ======================================================
 
-function update(dt) {
-    if (!gameRunning || gameEnded || gamePaused) return;
+function startGame() {
+    initAudio();
 
-    animationTime += dt;
+    if (audioContext && audioContext.state === "suspended") {
+        audioContext.resume();
+    }
 
-    updatePlayer(dt);
-    updateAudio(dt);
-
-    checkPages();
-    checkKey();
-    updateSymbols();
-    updateTraps(dt);
-    updateMonster(dt);
-    checkExit();
-}
-
-// ======================================================
-// PAUSE AND RESUME
-// ======================================================
-
-function pauseGame() {
-    if (
-        !gameRunning ||
-        gameEnded ||
-        gamePaused
-    ) {
+    if (!selectedDevice) {
+        showDeviceSelection();
         return;
     }
 
-    gamePaused = true;
-    gameRunning = false;
+    if (menu) menu.style.display = "none";
+    if (pauseMenu) pauseMenu.style.display = "none";
+    if (settingsMenu) settingsMenu.style.display = "none";
 
-    player.moving = false;
-
-    for (const key in keys) {
-        keys[key] = false;
-    }
-
-    pauseOverlay.classList.add("visible");
-}
-
-function resumeGame() {
-    if (!gamePaused) return;
-
-    gamePaused = false;
     gameRunning = true;
-
-    pauseOverlay.classList.remove("visible");
-    settingsOverlay.classList.remove("visible");
-
-    interactionWasDown = false;
-    lastTime = performance.now();
-}
-
-pauseButton.addEventListener("click", pauseGame);
-
-document
-    .getElementById("resumeGameButton")
-    .addEventListener("click", resumeGame);
-
-// ======================================================
-// RESET AND START
-// ======================================================
-
-function resetGame() {
-    setupStage();
-
-    animationTime = 0;
-
+    gamePaused = false;
     gameEnded = false;
-    gameRunning = true;
-    gamePaused = false;
-    transitionPending = false;
 
-    footstepTimer = 0;
-    monsterSoundTimer = 0;
-    wasMonsterActive = false;
-    interactionWasDown = false;
-
-    pauseOverlay.classList.remove("visible");
-    settingsOverlay.classList.remove("visible");
-
-    menu.classList.add("hidden");
+    setupStage();
 
     pauseButton.style.display = "block";
 
+    updateDeviceControls();
+
     lastTime = performance.now();
 
-    drawGame();
+    requestAnimationFrame(gameLoop);
 }
 
-function beginNextStage() {
-    if (currentStage < 4) {
+// ======================================================
+// STAGE COMPLETION
+// ======================================================
+
+function completeStage() {
+    if (transitionPending) return;
+
+    transitionPending = true;
+    gameRunning = false;
+
+    playDoorSound();
+
+    if (currentStage < stageMaps.length - 1) {
         currentStage++;
+
+        if (menuTitle) {
+            menuTitle.textContent = "CHAPTER COMPLETED";
+        }
+
+        if (menuText) {
+            menuText.textContent = `You escaped ${stageNames[currentStage - 1]}. Prepare for the next chapter.`;
+        }
+
+        startButton.textContent = "CONTINUE";
+
+        if (menu) menu.style.display = "flex";
+
+        startButton.onclick = () => {
+            transitionPending = false;
+            startButton.textContent = "START";
+            startButton.onclick = startGame;
+            startGame();
+        };
     } else {
-        currentStage = 0;
+        if (menuTitle) {
+            menuTitle.textContent = "THE END";
+        }
+
+        if (menuText) {
+            menuText.textContent = "You uncovered the secrets of The Whispering Hall.";
+        }
+
+        startButton.textContent = "PLAY AGAIN";
+
+        if (menu) menu.style.display = "flex";
+
+        startButton.onclick = () => {
+            currentStage = 0;
+            pagesCollected = 0;
+            startButton.textContent = "START";
+            startButton.onclick = startGame;
+            transitionPending = false;
+            startGame();
+        };
     }
 
-    resetGame();
+    pauseButton.style.display = "none";
 }
 
-startButton.addEventListener("click", () => {
-    initAudio();
+// ======================================================
+// GAME OVER
+// ======================================================
 
-    if (transitionPending) {
-        beginNextStage();
-    } else if (gameEnded && currentStage === 4) {
-        currentStage = 0;
-        resetGame();
-    } else {
-        resetGame();
+function endGame() {
+    gameRunning = false;
+    gameEnded = true;
+
+    playScareSound();
+
+    if (menuTitle) {
+        menuTitle.textContent = "YOU WERE FOUND";
     }
-});
+
+    if (menuText) {
+        menuText.textContent = "The darkness has claimed this chapter. Try again.";
+    }
+
+    startButton.textContent = "TRY AGAIN";
+
+    if (menu) menu.style.display = "flex";
+
+    startButton.onclick = () => {
+        startButton.textContent = "START";
+        startButton.onclick = startGame;
+        startGame();
+    };
+
+    pauseButton.style.display = "none";
+}
 
 // ======================================================
-// MAIN MENU
+// PAUSE SYSTEM
 // ======================================================
 
-document
-    .getElementById("mainMenuButton")
-    .addEventListener("click", () => {
+function togglePause() {
+    if (!gameRunning || gameEnded) return;
+
+    gamePaused = !gamePaused;
+
+    if (gamePaused) {
+        pauseMenu.style.display = "flex";
+    } else {
+        pauseMenu.style.display = "none";
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+    }
+}
+
+if (pauseButton) {
+    pauseButton.addEventListener("click", togglePause);
+}
+
+if (resumeButton) {
+    resumeButton.addEventListener("click", () => {
         gamePaused = false;
-        gameRunning = false;
-        gameEnded = false;
-        transitionPending = false;
-
-        pauseOverlay.classList.remove("visible");
-        settingsOverlay.classList.remove("visible");
-
-        menu.classList.remove("hidden");
-
-        menuTitle.textContent = "THE WHISPERING HALL";
-
-        menuText.textContent =
-            "Five places. Five mysteries. Find the way out before the darkness finds you.";
-
-        startButton.textContent = "ENTER THE HOUSE";
-
-        pauseButton.style.display = "none";
+        pauseMenu.style.display = "none";
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
     });
+}
+
+if (settingsButton) {
+    settingsButton.addEventListener("click", () => {
+        if (pauseMenu) pauseMenu.style.display = "none";
+        if (settingsMenu) settingsMenu.style.display = "flex";
+    });
+}
+
+if (backButton) {
+    backButton.addEventListener("click", () => {
+        if (settingsMenu) settingsMenu.style.display = "none";
+        if (pauseMenu) pauseMenu.style.display = "flex";
+    });
+}
+
+// ======================================================
+// SETTINGS
+// ======================================================
+
+if (volumeSlider) {
+    volumeSlider.addEventListener("input", () => {
+        masterVolume = Number(volumeSlider.value);
+        updateVolume();
+    });
+}
+
+if (muteButton) {
+    muteButton.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+
+        muteButton.textContent = soundEnabled ? "MUTE" : "UNMUTE";
+
+        updateVolume();
+    });
+}
+
+if (qualitySelect) {
+    qualitySelect.addEventListener("change", () => {
+        gameQuality = qualitySelect.value;
+
+        if (gameQuality === "low") {
+            player.lightRadius = 135;
+        } else if (gameQuality === "medium") {
+            player.lightRadius = 155;
+        } else {
+            player.lightRadius = 170;
+        }
+    });
+}
+
+// ======================================================
+// MAIN UPDATE
+// ======================================================
+
+function updateGame(dt) {
+    if (!gameRunning || gamePaused || gameEnded) return;
+
+    updatePlayer(dt);
+    updateMonster(dt);
+    updateCollectibles(dt);
+    updateParticles(dt);
+
+    updateCamera();
+
+    if (messageTimer > 0) {
+        messageTimer -= dt;
+    }
+}
+
+// ======================================================
+// MAIN DRAW
+// ======================================================
+
+function drawGame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawFloor();
+    drawDecorations();
+    drawExit();
+    drawCollectibles();
+
+    drawParticles();
+    drawMonster();
+    drawPlayer();
+
+    drawLighting();
+    drawHUD();
+}
 
 // ======================================================
 // GAME LOOP
 // ======================================================
 
 function gameLoop(timestamp) {
-    const dt = Math.min(
-        (timestamp - lastTime) / 1000 || 0,
-        0.05
-    );
+    if (!gameRunning || gamePaused || gameEnded) return;
 
+    deltaTime = (timestamp - lastTime) / 1000;
     lastTime = timestamp;
 
-    if (gameRunning && !gameEnded && !gamePaused) {
-        update(dt);
-        drawGame();
-    }
+    deltaTime = Math.min(deltaTime, 0.05);
 
-    requestAnimationFrame(gameLoop);
+    updateGame(deltaTime);
+    drawGame();
+
+    if (gameRunning && !gamePaused && !gameEnded) {
+        requestAnimationFrame(gameLoop);
+    }
 }
 
 // ======================================================
-// INITIALIZE
+// INITIALIZATION
 // ======================================================
 
-menuTitle.textContent = "THE WHISPERING HALL";
+if (startButton) {
+    startButton.addEventListener("click", startGame);
+}
 
-menuText.textContent =
-    "Five places. Five mysteries. Find the way out before the darkness finds you.";
+createDeviceSelection();
 
-startButton.textContent = "ENTER THE HOUSE";
+if (pauseButton) {
+    pauseButton.style.display = "none";
+}
 
-pauseButton.style.display = "none";
+updateDeviceControls();
 
 setupStage();
 drawGame();
-
-requestAnimationFrame(gameLoop);
