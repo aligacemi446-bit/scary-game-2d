@@ -1,6 +1,6 @@
 // ======================================================
 // THE WHISPERING HALL
-// FIVE CHAPTERS - COMPLETE GAME
+// FIVE CHAPTERS - PALACE EDITION
 // ======================================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -13,6 +13,7 @@ const startButton = document.getElementById("startButton");
 const pagesLabel = document.getElementById("pages");
 const statusLabel = document.getElementById("status");
 const chapterLabel = document.getElementById("chapterLabel");
+const gameArea = document.getElementById("game-area");
 
 const WIDTH = 800;
 const HEIGHT = 520;
@@ -45,25 +46,11 @@ const stageDescriptions = [
 
 const stageMonsterSpeeds = [47, 58, 68, 79, 91];
 
-const stageOneMap = [
-    "####################",
-    "#P....#......#.....#",
-    "#.##..#.####.#.###.#",
-    "#....##....#.#...#.#",
-    "####....##.#.###.#.#",
-    "#....##....#.....#.#",
-    "#.####.######.####.#",
-    "#......#....#......#",
-    "#.######.##.####.#.#",
-    "#...........#....#E#",
-    "#.####......#......#",
-    "#..................#",
-    "####################"
-];
+// ======================================================
+// PALACE MAP GENERATOR
+// ======================================================
 
-function createStageMap(stage) {
-    if (stage === 1) return stageOneMap;
-
+function createPalaceMap(stage) {
     const grid = [];
 
     for (let y = 0; y < ROWS; y++) {
@@ -90,57 +77,110 @@ function createStageMap(stage) {
         }
     }
 
+    // The palace has large rooms and open halls,
+    // not long maze corridors.
+
+    if (stage === 1) {
+        // Main hall side rooms
+        for (let x = 2; x <= 6; x++) wall(x, 3);
+        for (let x = 13; x <= 17; x++) wall(x, 3);
+
+        // Open doorways
+        grid[3][4] = ".";
+        grid[3][15] = ".";
+
+        // Lower rooms
+        for (let x = 2; x <= 5; x++) wall(x, 9);
+        for (let x = 14; x <= 17; x++) wall(x, 9);
+
+        grid[9][3] = ".";
+        grid[9][16] = ".";
+
+        // Short decorative partitions
+        wall(7, 5);
+        wall(7, 6);
+        wall(12, 5);
+        wall(12, 6);
+    }
+
     if (stage === 2) {
-        for (let x = 3; x < 17; x++) {
-            if (x !== 6 && x !== 13) wall(x, 3);
-            if (x !== 4 && x !== 10 && x !== 15) wall(x, 7);
-        }
+        // Library rooms
+        for (let x = 2; x < 7; x++) wall(x, 4);
+        for (let x = 13; x < 18; x++) wall(x, 4);
 
-        for (let y = 3; y < 10; y++) {
-            if (y !== 5 && y !== 9) wall(9, y);
-        }
+        grid[4][4] = ".";
+        grid[4][15] = ".";
 
-        for (let x = 2; x < 18; x += 4) {
-            wall(x, 10);
-        }
+        for (let x = 3; x < 8; x++) wall(x, 9);
+        for (let x = 12; x < 17; x++) wall(x, 9);
+
+        grid[9][5] = ".";
+        grid[9][14] = ".";
+
+        wall(9, 3);
+        wall(9, 4);
+        wall(10, 8);
+        wall(10, 9);
     }
 
     if (stage === 3) {
-        for (let x = 2; x < 18; x++) {
-            if (x !== 5 && x !== 14) wall(x, 4);
-            if (x !== 3 && x !== 11 && x !== 16) wall(x, 8);
-        }
+        // Hospital wards
+        for (let x = 2; x <= 5; x++) wall(x, 4);
+        for (let x = 14; x <= 17; x++) wall(x, 4);
 
-        for (let y = 2; y < 11; y++) {
-            if (y !== 6) wall(7, y);
-            if (y !== 3 && y !== 9) wall(14, y);
-        }
+        grid[4][3] = ".";
+        grid[4][16] = ".";
+
+        for (let x = 2; x <= 5; x++) wall(x, 9);
+        for (let x = 14; x <= 17; x++) wall(x, 9);
+
+        grid[9][3] = ".";
+        grid[9][16] = ".";
+
+        wall(7, 3);
+        wall(7, 4);
+        wall(12, 8);
+        wall(12, 9);
     }
 
     if (stage === 4) {
-        for (let x = 2; x < 18; x++) {
-            if (x !== 4 && x !== 9 && x !== 15) wall(x, 3);
-            if (x !== 6 && x !== 12 && x !== 17) wall(x, 7);
-        }
+        // Station waiting rooms
+        for (let x = 2; x <= 6; x++) wall(x, 3);
+        for (let x = 13; x <= 17; x++) wall(x, 3);
 
-        for (let y = 2; y < 11; y++) {
-            if (y !== 5 && y !== 9) wall(5, y);
-            if (y !== 4 && y !== 8) wall(11, y);
-            if (y !== 6) wall(16, y);
-        }
+        grid[3][4] = ".";
+        grid[3][15] = ".";
+
+        for (let x = 2; x <= 6; x++) wall(x, 9);
+        for (let x = 13; x <= 17; x++) wall(x, 9);
+
+        grid[9][4] = ".";
+        grid[9][15] = ".";
+
+        wall(9, 5);
+        wall(9, 6);
+        wall(10, 5);
+        wall(10, 6);
     }
 
     if (stage === 5) {
-        for (let x = 2; x < 18; x++) {
-            if (x !== 3 && x !== 10 && x !== 16) wall(x, 3);
-            if (x !== 5 && x !== 13 && x !== 17) wall(x, 6);
-            if (x !== 2 && x !== 9 && x !== 15) wall(x, 9);
-        }
+        // Final grand hall
+        for (let x = 2; x <= 5; x++) wall(x, 3);
+        for (let x = 14; x <= 17; x++) wall(x, 3);
 
-        for (let y = 2; y < 11; y++) {
-            if (y !== 5 && y !== 8) wall(6, y);
-            if (y !== 4 && y !== 10) wall(13, y);
-        }
+        grid[3][3] = ".";
+        grid[3][16] = ".";
+
+        for (let x = 2; x <= 5; x++) wall(x, 9);
+        for (let x = 14; x <= 17; x++) wall(x, 9);
+
+        grid[9][3] = ".";
+        grid[9][16] = ".";
+
+        wall(8, 4);
+        wall(8, 5);
+        wall(11, 4);
+        wall(11, 5);
     }
 
     grid[1][1] = "P";
@@ -149,10 +189,14 @@ function createStageMap(stage) {
     return grid.map(row => row.join(""));
 }
 
+// ======================================================
+// STAGE DATA
+// ======================================================
+
 const stages = [
     {
-        map: stageOneMap,
-        pages: [[3, 3], [14, 5], [2, 9]],
+        map: createPalaceMap(1),
+        pages: [[3, 2], [14, 2], [3, 8]],
         key: null,
         symbols: [],
         traps: [
@@ -161,8 +205,8 @@ const stages = [
         monsterSpawn: [17, 11]
     },
     {
-        map: createStageMap(2),
-        pages: [[3, 2], [15, 2], [4, 5], [12, 8], [16, 10]],
+        map: createPalaceMap(2),
+        pages: [[3, 2], [15, 2], [4, 6], [12, 8], [16, 10]],
         key: [10, 11],
         symbols: [[4, 4], [10, 5], [16, 8]],
         traps: [
@@ -173,7 +217,7 @@ const stages = [
         monsterSpawn: [17, 11]
     },
     {
-        map: createStageMap(3),
+        map: createPalaceMap(3),
         pages: [[3, 2], [10, 2], [16, 2], [3, 6], [10, 10]],
         key: [16, 10],
         symbols: [[4, 3], [10, 6], [16, 9]],
@@ -185,7 +229,7 @@ const stages = [
         monsterSpawn: [17, 11]
     },
     {
-        map: createStageMap(4),
+        map: createPalaceMap(4),
         pages: [[2, 2], [8, 2], [14, 2], [3, 5], [9, 8], [17, 10]],
         key: [10, 10],
         symbols: [[3, 4], [9, 5], [16, 8]],
@@ -198,7 +242,7 @@ const stages = [
         monsterSpawn: [17, 11]
     },
     {
-        map: createStageMap(5),
+        map: createPalaceMap(5),
         pages: [[2, 2], [8, 2], [15, 2], [3, 5], [10, 5], [16, 8], [8, 10]],
         key: [10, 10],
         symbols: [[3, 4], [10, 7], [16, 10]],
@@ -242,6 +286,8 @@ let slowTimer = 0;
 
 let interactionWasDown = false;
 
+let graphicsQuality = "high";
+
 // ======================================================
 // PLAYER AND MONSTER
 // ======================================================
@@ -249,7 +295,7 @@ let interactionWasDown = false;
 const player = {
     x: 60,
     y: 60,
-    radius: 10,
+    radius: 11,
     speed: 145,
     direction: "down",
     frame: 0,
@@ -398,7 +444,7 @@ playerSprite.onload = preparePlayerSprite;
 monsterSprite.onload = prepareMonsterSprite;
 
 // ======================================================
-// AUDIO SYSTEM
+// AUDIO
 // ======================================================
 
 let audioContext = null;
@@ -484,11 +530,7 @@ function playTone(
     const now = audioContext.currentTime;
 
     oscillator.type = type;
-
-    oscillator.frequency.setValueAtTime(
-        frequency,
-        now
-    );
+    oscillator.frequency.setValueAtTime(frequency, now);
 
     oscillator.frequency.exponentialRampToValueAtTime(
         Math.max(25, frequency * 0.55),
@@ -496,16 +538,8 @@ function playTone(
     );
 
     gain.gain.setValueAtTime(0.0001, now);
-
-    gain.gain.exponentialRampToValueAtTime(
-        volume,
-        now + 0.025
-    );
-
-    gain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        now + duration
-    );
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     oscillator.connect(gain);
     gain.connect(masterVolume);
@@ -594,6 +628,286 @@ function updateAudio(dt) {
 }
 
 // ======================================================
+// INTERFACE STYLE
+// ======================================================
+
+const interfaceStyle = document.createElement("style");
+
+interfaceStyle.textContent = `
+#game-area {
+    position: relative;
+}
+
+#pauseButton {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 10;
+    padding: 11px 19px;
+    color: #e8d9c9;
+    background: rgba(17,13,13,.94);
+    border: 1px solid #9b7564;
+    font-family: Georgia,serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    display: none;
+    transition: .2s;
+}
+
+#pauseButton:hover {
+    background: #57352f;
+    border-color: #d1a18a;
+}
+
+#pauseOverlay,
+#settingsOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5,4,5,.91);
+    backdrop-filter: blur(5px);
+    color: #eee5d8;
+    font-family: Georgia,serif;
+}
+
+#pauseOverlay.visible,
+#settingsOverlay.visible {
+    display: flex;
+}
+
+.extra-panel {
+    width: min(410px, 88%);
+    max-height: 90%;
+    overflow-y: auto;
+    padding: 32px;
+    background:
+        linear-gradient(145deg,#211819,#100d10 75%);
+    border: 1px solid #805b51;
+    box-shadow: 0 0 55px rgba(0,0,0,.85);
+    text-align: center;
+}
+
+.extra-panel h2 {
+    color: #e1c9b7;
+    font-family: Georgia,serif;
+    font-size: 27px;
+    font-weight: normal;
+    letter-spacing: 5px;
+    margin: 0 0 10px;
+}
+
+.extra-panel .panel-line {
+    width: 65px;
+    height: 2px;
+    background: #a74a4d;
+    margin: 18px auto 22px;
+}
+
+.extra-panel button,
+.extra-panel select {
+    display: block;
+    width: 100%;
+    margin-top: 13px;
+    padding: 13px;
+    color: #e8d9c9;
+    background: #261b1b;
+    border: 1px solid #76534b;
+    font-family: Georgia,serif;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.extra-panel button:hover {
+    background: #57352f;
+    border-color: #c08d79;
+}
+
+.extra-panel input[type="range"] {
+    width: 100%;
+    accent-color: #ad5b58;
+    cursor: pointer;
+}
+
+.extra-panel label {
+    display: block;
+    text-align: left;
+    margin-top: 21px;
+    color: #d0b9a8;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+.extra-panel p {
+    color: #b5a59b;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+#volumeValue {
+    text-align: center;
+    margin: 7px 0;
+}
+
+#mainSettingsButton {
+    display: block;
+    margin: 13px auto 0;
+    min-width: 230px;
+    padding: 12px 22px;
+    color: #cbb7a9;
+    background: rgba(20,14,15,.75);
+    border: 1px solid #70504b;
+    font-family: Georgia,serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: .2s;
+}
+
+#mainSettingsButton:hover {
+    color: #fff0e2;
+    background: #3a2525;
+    border-color: #b17a6e;
+}
+
+.palace-decoration {
+    pointer-events: none;
+}
+`;
+
+document.head.appendChild(interfaceStyle);
+
+// ======================================================
+// SETTINGS AND PAUSE ELEMENTS
+// ======================================================
+
+const pauseButton = document.createElement("button");
+pauseButton.id = "pauseButton";
+pauseButton.textContent = "Ⅱ  PAUSE";
+gameArea.appendChild(pauseButton);
+
+const pauseOverlay = document.createElement("div");
+pauseOverlay.id = "pauseOverlay";
+
+pauseOverlay.innerHTML = `
+    <div class="extra-panel">
+        <h2>THE HALL IS WAITING</h2>
+        <div class="panel-line"></div>
+        <p>Your journey is paused.</p>
+        <button id="resumeGameButton">CONTINUE EXPLORING</button>
+        <button id="pauseSettingsButton">GAME SETTINGS</button>
+        <button id="mainMenuButton">RETURN TO TITLE</button>
+    </div>
+`;
+
+gameArea.appendChild(pauseOverlay);
+
+const settingsOverlay = document.createElement("div");
+settingsOverlay.id = "settingsOverlay";
+
+settingsOverlay.innerHTML = `
+    <div class="extra-panel">
+        <h2>GAME SETTINGS</h2>
+        <div class="panel-line"></div>
+
+        <label for="volumeSlider">MASTER VOLUME</label>
+        <input
+            id="volumeSlider"
+            type="range"
+            min="0"
+            max="100"
+            value="80"
+        >
+        <p id="volumeValue">80%</p>
+
+        <button id="muteButton">MUTE SOUND</button>
+
+        <label for="qualitySelect">GRAPHICS QUALITY</label>
+        <select id="qualitySelect">
+            <option value="low">LOW</option>
+            <option value="medium">MEDIUM</option>
+            <option value="high" selected>HIGH</option>
+        </select>
+
+        <button id="closeSettingsButton">BACK</button>
+    </div>
+`;
+
+gameArea.appendChild(settingsOverlay);
+
+// Main menu settings button
+const mainSettingsButton = document.createElement("button");
+mainSettingsButton.id = "mainSettingsButton";
+mainSettingsButton.textContent = "⚙  GAME SETTINGS";
+
+startButton.insertAdjacentElement(
+    "afterend",
+    mainSettingsButton
+);
+
+const volumeSlider = document.getElementById("volumeSlider");
+const volumeValue = document.getElementById("volumeValue");
+const muteButton = document.getElementById("muteButton");
+const qualitySelect = document.getElementById("qualitySelect");
+
+function openSettings() {
+    settingsOverlay.classList.add("visible");
+
+    volumeSlider.value = Math.round(savedVolume * 100);
+    volumeValue.textContent = `${volumeSlider.value}%`;
+
+    qualitySelect.value = graphicsQuality;
+
+    muteButton.textContent = soundMuted
+        ? "UNMUTE SOUND"
+        : "MUTE SOUND";
+}
+
+function closeSettings() {
+    settingsOverlay.classList.remove("visible");
+}
+
+volumeSlider.addEventListener("input", () => {
+    savedVolume = Number(volumeSlider.value) / 100;
+    volumeValue.textContent = `${volumeSlider.value}%`;
+
+    if (savedVolume > 0 && soundMuted) {
+        soundMuted = false;
+        muteButton.textContent = "MUTE SOUND";
+    }
+
+    applyVolume();
+});
+
+muteButton.addEventListener("click", () => {
+    soundMuted = !soundMuted;
+
+    muteButton.textContent = soundMuted
+        ? "UNMUTE SOUND"
+        : "MUTE SOUND";
+
+    applyVolume();
+});
+
+qualitySelect.addEventListener("change", () => {
+    graphicsQuality = qualitySelect.value;
+});
+
+mainSettingsButton.addEventListener("click", openSettings);
+
+document
+    .getElementById("pauseSettingsButton")
+    .addEventListener("click", openSettings);
+
+document
+    .getElementById("closeSettingsButton")
+    .addEventListener("click", closeSettings);
+
+// ======================================================
 // INPUT
 // ======================================================
 
@@ -642,7 +956,6 @@ function interactPressed() {
     const pressed = down && !interactionWasDown;
 
     interactionWasDown = down;
-
     return pressed;
 }
 
@@ -697,7 +1010,6 @@ function updatePlayer(dt) {
     }
 
     const length = Math.hypot(dx, dy);
-
     dx /= length;
     dy /= length;
 
@@ -756,15 +1068,8 @@ function drawAlignedSprite(
         h: fh
     };
 
-    const maxW = Math.max(
-        1,
-        ...bounds.map(v => v.w)
-    );
-
-    const maxH = Math.max(
-        1,
-        ...bounds.map(v => v.h)
-    );
+    const maxW = Math.max(1, ...bounds.map(v => v.w));
+    const maxH = Math.max(1, ...bounds.map(v => v.h));
 
     const scale = Math.min(
         width / maxW,
@@ -801,9 +1106,9 @@ function drawPlayer() {
             directions[player.direction],
             player.frame,
             player.x,
-            player.y + 8,
-            50,
-            60
+            player.y + 9,
+            68,
+            78
         );
     } else {
         ctx.fillStyle = "#eee9df";
@@ -835,8 +1140,8 @@ function drawMonster() {
             monster.frame,
             monster.x,
             monster.y + 10,
-            78,
-            88
+            82,
+            94
         );
     } else {
         ctx.fillStyle = "#4b1010";
@@ -854,16 +1159,16 @@ function drawMonster() {
 }
 
 // ======================================================
-// MAP DRAWING
+// PALACE FLOOR AND WALLS
 // ======================================================
 
 function drawFloor(x, y) {
     const palettes = [
-        ["#292624", "#171513"],
-        ["#24252a", "#131419"],
-        ["#29282a", "#171519"],
-        ["#29272b", "#151419"],
-        ["#211b22", "#110e14"]
+        ["#302a27", "#1b1716"],
+        ["#29252c", "#17141a"],
+        ["#302b2b", "#1b1719"],
+        ["#2d292d", "#19161b"],
+        ["#2a202b", "#151019"]
     ];
 
     const palette = palettes[currentStage];
@@ -871,31 +1176,35 @@ function drawFloor(x, y) {
     ctx.fillStyle = palette[0];
     ctx.fillRect(x, y, TILE, TILE);
 
-    ctx.strokeStyle = "rgba(0,0,0,0.24)";
+    ctx.strokeStyle = "rgba(0,0,0,.3)";
     ctx.strokeRect(x, y, TILE, TILE);
 
-    ctx.fillStyle = "rgba(0,0,0,0.17)";
-    ctx.fillRect(x + 7, y + 8, 2, 2);
-    ctx.fillRect(x + 29, y + 27, 3, 2);
+    // Marble floor lines
+    ctx.strokeStyle = "rgba(185,160,135,.07)";
+    ctx.lineWidth = 1;
 
-    if ((x * 7 + y * 13) % 9 === 0) {
-        ctx.strokeStyle = palette[1];
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y + 5);
+    ctx.lineTo(x + 35, y + 35);
+    ctx.moveTo(x + 35, y + 5);
+    ctx.lineTo(x + 5, y + 35);
+    ctx.stroke();
 
-        ctx.beginPath();
-        ctx.moveTo(x + 8, y + 15);
-        ctx.lineTo(x + 15, y + 21);
-        ctx.lineTo(x + 12, y + 28);
-        ctx.stroke();
-    }
+    // Small decorative floor squares
+    ctx.fillStyle = "rgba(220,190,150,.045)";
+    ctx.fillRect(x + 4, y + 4, 32, 32);
+
+    ctx.strokeStyle = "rgba(0,0,0,.3)";
+    ctx.strokeRect(x + 9, y + 9, 22, 22);
 }
 
 function drawWall(x, y) {
     const colors = [
-        ["#171615", "#302b27"],
-        ["#15151b", "#292832"],
-        ["#191719", "#332d31"],
-        ["#17171b", "#302f35"],
-        ["#17121b", "#302437"]
+        ["#211a19", "#49352e"],
+        ["#1b1920", "#40333e"],
+        ["#211c20", "#493b3d"],
+        ["#1d1b21", "#3e3743"],
+        ["#1d1420", "#493049"]
     ];
 
     const c = colors[currentStage];
@@ -906,10 +1215,15 @@ function drawWall(x, y) {
     ctx.fillStyle = c[1];
     ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
 
-    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    ctx.fillStyle = "rgba(0,0,0,.28)";
     ctx.fillRect(x + 4, y + 29, TILE - 8, 5);
 
-    ctx.strokeStyle = "rgba(0,0,0,0.5)";
+    // Wall moulding
+    ctx.fillStyle = "rgba(205,165,125,.24)";
+    ctx.fillRect(x + 3, y + 4, TILE - 6, 2);
+    ctx.fillRect(x + 3, y + 34, TILE - 6, 2);
+
+    ctx.strokeStyle = "rgba(0,0,0,.5)";
     ctx.strokeRect(x, y, TILE, TILE);
 }
 
@@ -929,113 +1243,281 @@ function drawMap() {
 }
 
 // ======================================================
-// DECORATIONS
+// PALACE DECORATIONS
 // ======================================================
 
+function drawPillar(x, y) {
+    ctx.save();
+
+    ctx.fillStyle = "#211a19";
+    ctx.fillRect(x + 9, y + 3, 22, 34);
+
+    ctx.fillStyle = "#5a4438";
+    ctx.fillRect(x + 12, y + 5, 16, 30);
+
+    ctx.fillStyle = "#94745b";
+    ctx.fillRect(x + 7, y + 4, 26, 4);
+    ctx.fillRect(x + 7, y + 32, 26, 4);
+
+    ctx.fillStyle = "rgba(220,190,150,.22)";
+    ctx.fillRect(x + 13, y + 8, 3, 23);
+
+    ctx.restore();
+}
+
+function drawPainting(x, y, variant = 0) {
+    ctx.save();
+
+    ctx.fillStyle = "#241714";
+    ctx.fillRect(x + 5, y + 3, 30, 34);
+
+    ctx.fillStyle = "#98734e";
+    ctx.fillRect(x + 7, y + 5, 26, 30);
+
+    ctx.fillStyle = "#171315";
+    ctx.fillRect(x + 10, y + 8, 20, 24);
+
+    if (variant % 3 === 0) {
+        ctx.fillStyle = "#4a3030";
+
+        ctx.beginPath();
+        ctx.arc(x + 20, y + 17, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillRect(x + 15, y + 22, 10, 8);
+    } else if (variant % 3 === 1) {
+        ctx.fillStyle = "#645344";
+
+        ctx.beginPath();
+        ctx.moveTo(x + 13, y + 28);
+        ctx.lineTo(x + 20, y + 11);
+        ctx.lineTo(x + 27, y + 28);
+        ctx.fill();
+    } else {
+        ctx.fillStyle = "#40394a";
+        ctx.fillRect(x + 13, y + 11, 14, 17);
+
+        ctx.strokeStyle = "#a38a6d";
+        ctx.strokeRect(x + 13, y + 11, 14, 17);
+    }
+
+    ctx.strokeStyle = "#b18a5d";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 6, y + 4, 28, 32);
+
+    ctx.restore();
+}
+
+function drawCarpet(x, y, width, height) {
+    ctx.save();
+
+    ctx.fillStyle = "#492326";
+    ctx.fillRect(x, y, width, height);
+
+    ctx.strokeStyle = "#a17a51";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 3, y + 3, width - 6, height - 6);
+
+    ctx.strokeStyle = "rgba(205,165,120,.65)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 8, y + 8, width - 16, height - 16);
+
+    ctx.fillStyle = "rgba(205,165,120,.55)";
+
+    for (let px = x + 12; px < x + width - 10; px += 18) {
+        ctx.fillRect(px, y + 5, 2, 4);
+        ctx.fillRect(px, y + height - 9, 2, 4);
+    }
+
+    ctx.restore();
+}
+
+function drawChandelier(x, y) {
+    ctx.save();
+
+    ctx.strokeStyle = "#a58a67";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.moveTo(x + 20, y);
+    ctx.lineTo(x + 20, y + 12);
+    ctx.stroke();
+
+    ctx.fillStyle = "#8a704e";
+    ctx.fillRect(x + 8, y + 11, 24, 4);
+
+    ctx.strokeStyle = "#a58a67";
+    ctx.beginPath();
+    ctx.moveTo(x + 10, y + 13);
+    ctx.lineTo(x + 5, y + 20);
+    ctx.moveTo(x + 30, y + 13);
+    ctx.lineTo(x + 35, y + 20);
+    ctx.stroke();
+
+    ctx.fillStyle = "#e6c995";
+
+    for (const px of [5, 20, 35]) {
+        ctx.beginPath();
+        ctx.arc(x + px, y + 21, 3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (graphicsQuality !== "low") {
+        const glow = ctx.createRadialGradient(
+            x + 20, y + 21, 1,
+            x + 20, y + 21, 28
+        );
+
+        glow.addColorStop(0, "rgba(255,210,145,.15)");
+        glow.addColorStop(1, "rgba(255,210,145,0)");
+
+        ctx.fillStyle = glow;
+        ctx.fillRect(x - 10, y - 10, 60, 60);
+    }
+
+    ctx.restore();
+}
+
+function drawFurniture(x, y, type) {
+    ctx.save();
+
+    if (type === "table") {
+        ctx.fillStyle = "#302018";
+        ctx.fillRect(x + 5, y + 11, 30, 20);
+
+        ctx.fillStyle = "#76523a";
+        ctx.fillRect(x + 3, y + 8, 34, 6);
+
+        ctx.fillStyle = "#3b281e";
+        ctx.fillRect(x + 8, y + 30, 5, 7);
+        ctx.fillRect(x + 27, y + 30, 5, 7);
+    }
+
+    if (type === "chair") {
+        ctx.fillStyle = "#493027";
+        ctx.fillRect(x + 10, y + 9, 20, 22);
+
+        ctx.fillStyle = "#8b6144";
+        ctx.fillRect(x + 8, y + 5, 24, 5);
+
+        ctx.fillRect(x + 11, y + 29, 4, 7);
+        ctx.fillRect(x + 25, y + 29, 4, 7);
+    }
+
+    if (type === "cabinet") {
+        ctx.fillStyle = "#38251e";
+        ctx.fillRect(x + 5, y + 3, 30, 34);
+
+        ctx.strokeStyle = "#a07b52";
+        ctx.strokeRect(x + 8, y + 6, 24, 28);
+
+        ctx.fillStyle = "#9b7955";
+        ctx.fillRect(x + 18, y + 17, 3, 3);
+    }
+
+    ctx.restore();
+}
+
 function drawStageDecorations() {
-    for (let y = 0; y < ROWS; y++) {
-        for (let x = 0; x < COLS; x++) {
-            if (currentMap[y][x] === "#") continue;
+    // Central palace carpets
+    if (currentStage === 0) {
+        drawCarpet(280, 205, 240, 110);
+        drawCarpet(340, 60, 120, 70);
 
-            const px = x * TILE;
-            const py = y * TILE;
+        drawPainting(80, 40, 0);
+        drawPainting(680, 40, 1);
+        drawPainting(80, 420, 2);
+        drawPainting(680, 420, 0);
 
-            if (currentStage === 0 && y === 1 && x % 4 === 2) {
-                ctx.fillStyle = "#725236";
-                ctx.fillRect(px + 10, py + 5, 20, 27);
+        drawFurniture(120, 170, "table");
+        drawFurniture(640, 170, "table");
+        drawFurniture(120, 330, "chair");
+        drawFurniture(640, 330, "chair");
+    }
 
-                ctx.fillStyle = "#211a18";
-                ctx.fillRect(px + 13, py + 8, 14, 21);
-            }
+    if (currentStage === 1) {
+        drawCarpet(250, 190, 300, 100);
 
-            if (
-                currentStage === 1 &&
-                (y === 2 || y === 10) &&
-                x % 3 === 0
-            ) {
-                ctx.fillStyle = "#24160f";
-                ctx.fillRect(px + 3, py + 3, 34, 34);
+        for (let x = 2; x <= 17; x += 3) {
+            drawFurniture(x * TILE, 45, "cabinet");
+            drawFurniture(x * TILE, 410, "cabinet");
+        }
 
-                ctx.fillStyle = "#68432d";
-                ctx.fillRect(px + 5, py + 5, 30, 3);
-                ctx.fillRect(px + 5, py + 17, 30, 3);
-                ctx.fillRect(px + 5, py + 29, 30, 3);
+        drawPainting(80, 150, 1);
+        drawPainting(680, 150, 2);
+    }
 
-                const colors = [
-                    "#763b35",
-                    "#8a704d",
-                    "#425443",
-                    "#55435e"
-                ];
+    if (currentStage === 2) {
+        drawCarpet(300, 190, 200, 100);
 
-                for (let i = 0; i < 5; i++) {
-                    ctx.fillStyle = colors[
-                        (i + x) % colors.length
-                    ];
+        for (let x = 2; x <= 16; x += 4) {
+            drawFurniture(x * TILE, 65, "table");
+            drawFurniture(x * TILE, 370, "table");
+        }
 
-                    ctx.fillRect(
-                        px + 7 + i * 5,
-                        py + 7,
-                        4,
-                        9
-                    );
+        drawPainting(80, 40, 2);
+        drawPainting(680, 40, 0);
+    }
 
-                    ctx.fillRect(
-                        px + 7 + i * 5,
-                        py + 20,
-                        4,
-                        8
-                    );
-                }
-            }
+    if (currentStage === 3) {
+        drawCarpet(260, 200, 280, 80);
 
-            if (
-                currentStage === 2 &&
-                (x === 3 || x === 15) &&
-                y % 3 === 1
-            ) {
-                ctx.fillStyle = "#343b3d";
-                ctx.fillRect(px + 4, py + 10, 32, 21);
+        for (let x = 2; x <= 16; x += 4) {
+            drawFurniture(x * TILE, 70, "chair");
+            drawFurniture(x * TILE, 370, "chair");
+        }
 
-                ctx.fillStyle = "#a6aaa5";
-                ctx.fillRect(px + 6, py + 12, 12, 8);
+        drawPainting(80, 40, 1);
+        drawPainting(680, 40, 2);
+    }
 
-                ctx.fillStyle = "#59656a";
-                ctx.fillRect(px + 5, py + 22, 30, 3);
-            }
+    if (currentStage === 4) {
+        drawCarpet(240, 170, 320, 150);
 
-            if (
-                currentStage === 3 &&
-                y === 5 &&
-                x % 5 === 2
-            ) {
-                ctx.fillStyle = "#30251e";
-                ctx.fillRect(px + 3, py + 18, 34, 9);
+        drawPillar(80, 60);
+        drawPillar(680, 60);
+        drawPillar(80, 390);
+        drawPillar(680, 390);
 
-                ctx.fillStyle = "#76513a";
-                ctx.fillRect(px + 5, py + 15, 30, 5);
-            }
+        drawPainting(160, 40, 0);
+        drawPainting(600, 40, 1);
+        drawPainting(160, 420, 2);
+        drawPainting(600, 420, 0);
+    }
 
-            if (
-                currentStage === 4 &&
-                (x === 3 || x === 16) &&
-                y % 3 === 1
-            ) {
-                ctx.fillStyle = "#332632";
-                ctx.fillRect(px + 12, py + 3, 16, 34);
+    // Wall paintings on the outer walls
+    for (let x = 2; x < 18; x += 4) {
+        if (currentMap[1][x] === "#") {
+            drawPainting(x * TILE, 0, x);
+        }
 
-                ctx.fillStyle = "#76504b";
-                ctx.fillRect(px + 9, py + 5, 22, 4);
-                ctx.fillRect(px + 9, py + 31, 22, 4);
-            }
+        if (currentMap[11][x] === "#") {
+            drawPainting(x * TILE, 480, x + 1);
         }
     }
 
+    // Columns around the grand hall
+    const columns = [
+        [2, 2], [17, 2],
+        [2, 10], [17, 10]
+    ];
+
+    columns.forEach(([x, y]) => {
+        if (currentMap[y][x] !== "#") {
+            drawPillar(x * TILE, y * TILE);
+        }
+    });
+
+    // Chandeliers
+    drawChandelier(180, 45);
+    drawChandelier(380, 45);
+    drawChandelier(580, 45);
+
+    // Candles around the palace
     const candlePositions = [
-        [2, 4],
-        [17, 4],
-        [8, 10],
-        [11, 2]
+        [2, 5], [17, 5],
+        [5, 10], [14, 10],
+        [9, 2], [10, 10]
     ];
 
     candlePositions.forEach(([x, y]) => {
@@ -1044,24 +1526,37 @@ function drawStageDecorations() {
         const px = x * TILE;
         const py = y * TILE;
 
-        ctx.fillStyle = "#4d3928";
-        ctx.fillRect(px + 17, py + 20, 7, 12);
+        ctx.fillStyle = "#493326";
+        ctx.fillRect(px + 15, py + 23, 10, 12);
 
-        ctx.fillStyle = "#e6d8a5";
-        ctx.fillRect(px + 19, py + 14, 3, 7);
+        ctx.fillStyle = "#c5a47b";
+        ctx.fillRect(px + 18, py + 17, 4, 8);
+
+        ctx.fillStyle = "#f4d8a0";
+
+        ctx.beginPath();
+        ctx.ellipse(
+            px + 20,
+            py + 16,
+            3,
+            5,
+            0,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
 
         if (graphicsQuality !== "low") {
-            ctx.fillStyle = "rgba(255,220,150,0.65)";
-
-            ctx.beginPath();
-            ctx.arc(
-                px + 20,
-                py + 13,
-                3,
-                0,
-                Math.PI * 2
+            const glow = ctx.createRadialGradient(
+                px + 20, py + 16, 1,
+                px + 20, py + 16, 32
             );
-            ctx.fill();
+
+            glow.addColorStop(0, "rgba(255,210,150,.17)");
+            glow.addColorStop(1, "rgba(255,210,150,0)");
+
+            ctx.fillStyle = glow;
+            ctx.fillRect(px - 12, py - 16, 64, 64);
         }
     });
 }
@@ -1077,12 +1572,9 @@ function drawPages() {
         const x = page.x * TILE + 20;
         const y = page.y * TILE + 20;
 
-        const wave = Math.sin(
-            animationTime * 3 + page.x
-        ) * 2;
+        const wave = Math.sin(animationTime * 3 + page.x) * 2;
 
         ctx.save();
-
         ctx.translate(x, y + wave);
         ctx.rotate(-0.12);
 
@@ -1154,6 +1646,34 @@ function checkPages() {
 // KEY
 // ======================================================
 
+function checkKey() {
+    const data = stages[currentStage];
+
+    if (
+        !data.key ||
+        keyCollected ||
+        collectedPages < pages.length
+    ) return;
+
+    const x = data.key[0] * TILE + 20;
+    const y = data.key[1] * TILE + 20;
+
+    if (
+        Math.hypot(
+            player.x - x,
+            player.y - y
+        ) < 25
+    ) {
+        keyCollected = true;
+
+        playTone(720, 0.35, 0.12);
+
+        setStatus(
+            "YOU FOUND THE KEY. FIND THE THREE SYMBOLS."
+        );
+    }
+}
+
 function drawKey() {
     const data = stages[currentStage];
 
@@ -1169,7 +1689,6 @@ function drawKey() {
     const wave = Math.sin(animationTime * 3) * 3;
 
     ctx.save();
-
     ctx.translate(x, y + wave);
     ctx.rotate(-0.25);
 
@@ -1191,25 +1710,10 @@ function drawKey() {
     ctx.stroke();
 
     ctx.restore();
-
-    if (
-        Math.hypot(
-            player.x - x,
-            player.y - y
-        ) < 25
-    ) {
-        keyCollected = true;
-
-        playTone(720, 0.35, 0.12);
-
-        setStatus(
-            "YOU FOUND THE KEY. FIND THE THREE SYMBOLS."
-        );
-    }
 }
 
 // ======================================================
-// SYMBOL PUZZLE
+// SYMBOLS
 // ======================================================
 
 function drawSymbols() {
@@ -1261,7 +1765,6 @@ function drawSymbols() {
 
 function updateSymbols() {
     if (currentStage === 0 || !keyCollected) return;
-
     if (!interactPressed()) return;
 
     const next = symbols.find(
@@ -1318,74 +1821,36 @@ function drawTraps() {
         ctx.save();
 
         if (trap.type === "floor") {
-            ctx.fillStyle =
-                `rgba(130,35,35,${pulse})`;
-
-            ctx.fillRect(
-                x + 5,
-                y + 5,
-                30,
-                30
-            );
+            ctx.fillStyle = `rgba(130,35,35,${pulse})`;
+            ctx.fillRect(x + 5, y + 5, 30, 30);
 
             ctx.strokeStyle = "#9a4940";
-            ctx.strokeRect(
-                x + 5,
-                y + 5,
-                30,
-                30
-            );
+            ctx.strokeRect(x + 5, y + 5, 30, 30);
 
             ctx.fillStyle = "#d8b7a2";
-            ctx.fillRect(
-                x + 18,
-                y + 10,
-                4,
-                20
-            );
+            ctx.fillRect(x + 18, y + 10, 4, 20);
         }
 
         if (trap.type === "spikes") {
             ctx.fillStyle = "rgba(90,20,24,0.65)";
-            ctx.fillRect(
-                x + 3,
-                y + 4,
-                34,
-                32
-            );
+            ctx.fillRect(x + 3, y + 4, 34, 32);
 
             ctx.fillStyle = "#9a8e8c";
 
             for (let i = 0; i < 4; i++) {
                 ctx.beginPath();
-
-                ctx.moveTo(
-                    x + 7 + i * 8,
-                    y + 31
-                );
-
-                ctx.lineTo(
-                    x + 11 + i * 8,
-                    y + 10
-                );
-
-                ctx.lineTo(
-                    x + 15 + i * 8,
-                    y + 31
-                );
-
+                ctx.moveTo(x + 7 + i * 8, y + 31);
+                ctx.lineTo(x + 11 + i * 8, y + 10);
+                ctx.lineTo(x + 15 + i * 8, y + 31);
                 ctx.fill();
             }
         }
 
         if (trap.type === "magic") {
-            ctx.strokeStyle =
-                `rgba(170,65,100,${pulse})`;
-
+            ctx.strokeStyle = `rgba(170,65,100,${pulse})`;
             ctx.lineWidth = 2;
 
             ctx.beginPath();
-
             ctx.arc(
                 x + 20,
                 y + 20,
@@ -1405,15 +1870,9 @@ function drawTraps() {
 
         if (trap.type === "ceiling") {
             ctx.fillStyle = "#4a3837";
-            ctx.fillRect(
-                x + 4,
-                y + 3,
-                32,
-                8
-            );
+            ctx.fillRect(x + 4, y + 3, 32, 8);
 
             ctx.fillStyle = "#9a7770";
-
             ctx.fillRect(x + 7, y + 11, 3, 5);
             ctx.fillRect(x + 18, y + 11, 3, 5);
             ctx.fillRect(x + 29, y + 11, 3, 5);
@@ -1483,61 +1942,32 @@ function drawExit() {
 
     const unlocked = exitUnlocked();
 
-    ctx.fillStyle = unlocked
-        ? "#28452d"
-        : "#291b1a";
+    // Grand exit door
+    ctx.fillStyle = unlocked ? "#28452d" : "#291b1a";
+    ctx.fillRect(x + 3, y + 1, 34, 38);
 
-    ctx.fillRect(
-        x + 5,
-        y + 3,
-        30,
-        36
-    );
-
-    ctx.strokeStyle = unlocked
-        ? "#8cc77d"
-        : "#6a3430";
-
+    ctx.strokeStyle = unlocked ? "#8cc77d" : "#a17a51";
     ctx.lineWidth = 3;
+    ctx.strokeRect(x + 3, y + 1, 34, 38);
 
-    ctx.strokeRect(
-        x + 5,
-        y + 3,
-        30,
-        36
-    );
+    ctx.fillStyle = "#17100f";
+    ctx.fillRect(x + 8, y + 6, 24, 32);
 
-    ctx.fillStyle = unlocked
-        ? "#a7d78a"
-        : "#9b4940";
+    ctx.strokeStyle = "#a17a51";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 11, y + 9, 18, 26);
+
+    ctx.fillStyle = unlocked ? "#a7d78a" : "#9b4940";
 
     ctx.beginPath();
-
-    ctx.arc(
-        x + 28,
-        y + 21,
-        2,
-        0,
-        Math.PI * 2
-    );
-
+    ctx.arc(x + 28, y + 21, 2, 0, Math.PI * 2);
     ctx.fill();
 
-    if (unlocked) {
-        if (graphicsQuality !== "low") {
-            ctx.shadowColor = "#9be58c";
-            ctx.shadowBlur = 15;
-        }
-
+    if (unlocked && graphicsQuality !== "low") {
+        ctx.shadowColor = "#9be58c";
+        ctx.shadowBlur = 15;
         ctx.strokeStyle = "#b6e9a5";
-
-        ctx.strokeRect(
-            x + 8,
-            y + 6,
-            24,
-            30
-        );
-
+        ctx.strokeRect(x + 8, y + 5, 24, 32);
         ctx.shadowBlur = 0;
     }
 }
@@ -1562,12 +1992,7 @@ function checkExit() {
 // PATHFINDING
 // ======================================================
 
-function findPath(
-    startX,
-    startY,
-    targetX,
-    targetY
-) {
+function findPath(startX, startY, targetX, targetY) {
     const start = {
         x: Math.floor(startX / TILE),
         y: Math.floor(startY / TILE)
@@ -1602,20 +2027,12 @@ function findPath(
         ) {
             const path = [];
 
-            let currentKey = key(
-                target.x,
-                target.y
-            );
+            let currentKey = key(target.x, target.y);
 
             while (
-                currentKey !== key(
-                    start.x,
-                    start.y
-                )
+                currentKey !== key(start.x, start.y)
             ) {
-                const [x, y] = currentKey
-                    .split(",")
-                    .map(Number);
+                const [x, y] = currentKey.split(",").map(Number);
 
                 path.unshift({
                     x: x * TILE + 20,
@@ -1653,10 +2070,7 @@ function findPath(
                 key(current.x, current.y)
             );
 
-            queue.push({
-                x: nx,
-                y: ny
-            });
+            queue.push({ x: nx, y: ny });
         }
     }
 
@@ -1701,16 +2115,13 @@ function updateMonster(dt) {
             const vy = dy / distance;
 
             if (Math.abs(vx) > Math.abs(vy)) {
-                monster.direction =
-                    vx < 0 ? "left" : "right";
+                monster.direction = vx < 0 ? "left" : "right";
             } else {
-                monster.direction =
-                    vy < 0 ? "up" : "down";
+                monster.direction = vy < 0 ? "up" : "down";
             }
 
             const chaseSpeed =
-                monster.speed +
-                (distance < 150 ? 5 : 0);
+                monster.speed + (distance < 150 ? 5 : 0);
 
             monster.x += vx * chaseSpeed * dt;
             monster.y += vy * chaseSpeed * dt;
@@ -1737,8 +2148,6 @@ function updateMonster(dt) {
 // ======================================================
 // LIGHTING
 // ======================================================
-
-let graphicsQuality = "high";
 
 function drawDarkness() {
     let radius = monster.active ? 155 : 190;
@@ -1768,26 +2177,10 @@ function drawDarkness() {
         radius
     );
 
-    darkness.addColorStop(
-        0,
-        "rgba(0,0,0,0.04)"
-    );
-
-    darkness.addColorStop(
-        0.25,
-        "rgba(0,0,0,0.12)"
-    );
-
-    darkness.addColorStop(
-        0.50,
-        "rgba(0,0,0,0.38)"
-    );
-
-    darkness.addColorStop(
-        0.75,
-        "rgba(0,0,0,0.72)"
-    );
-
+    darkness.addColorStop(0, "rgba(0,0,0,0.04)");
+    darkness.addColorStop(0.25, "rgba(0,0,0,0.12)");
+    darkness.addColorStop(0.50, "rgba(0,0,0,0.38)");
+    darkness.addColorStop(0.75, "rgba(0,0,0,0.72)");
     darkness.addColorStop(
         1,
         graphicsQuality === "low"
@@ -1798,6 +2191,7 @@ function drawDarkness() {
     ctx.fillStyle = darkness;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
+    // White light around the player
     const whiteLight = ctx.createRadialGradient(
         player.x,
         player.y,
@@ -1807,25 +2201,10 @@ function drawDarkness() {
         radius * 0.78
     );
 
-    whiteLight.addColorStop(
-        0,
-        "rgba(255,255,255,0.17)"
-    );
-
-    whiteLight.addColorStop(
-        0.35,
-        "rgba(255,255,255,0.10)"
-    );
-
-    whiteLight.addColorStop(
-        0.70,
-        "rgba(255,255,255,0.035)"
-    );
-
-    whiteLight.addColorStop(
-        1,
-        "rgba(255,255,255,0)"
-    );
+    whiteLight.addColorStop(0, "rgba(255,255,255,0.23)");
+    whiteLight.addColorStop(0.35, "rgba(255,255,255,0.13)");
+    whiteLight.addColorStop(0.70, "rgba(255,255,255,0.045)");
+    whiteLight.addColorStop(1, "rgba(255,255,255,0)");
 
     ctx.fillStyle = whiteLight;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -1843,13 +2222,8 @@ function drawMonsterWarning() {
 
     if (distance > 250) return;
 
-    const intensity = Math.max(
-        0,
-        1 - distance / 250
-    );
-
-    const pulse =
-        0.025 + Math.sin(animationTime * 5) * 0.012;
+    const intensity = Math.max(0, 1 - distance / 250);
+    const pulse = 0.025 + Math.sin(animationTime * 5) * 0.012;
 
     ctx.fillStyle =
         `rgba(115,0,0,${intensity * pulse})`;
@@ -1869,15 +2243,8 @@ function drawVignette() {
         490
     );
 
-    gradient.addColorStop(
-        0,
-        "rgba(0,0,0,0)"
-    );
-
-    gradient.addColorStop(
-        1,
-        "rgba(0,0,0,0.42)"
-    );
+    gradient.addColorStop(0, "rgba(0,0,0,0)");
+    gradient.addColorStop(1, "rgba(0,0,0,0.42)");
 
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -1936,7 +2303,6 @@ function setupStage() {
 
     currentMap = data.map;
 
-    // Ensure important objects never appear inside walls.
     const importantTiles = [
         ...data.pages,
         ...(data.key ? [data.key] : []),
@@ -1957,9 +2323,7 @@ function setupStage() {
         found: false
     }));
 
-    traps = data.traps.map(trap => ({
-        ...trap
-    }));
+    traps = data.traps.map(trap => ({ ...trap }));
 
     symbols = data.symbols.map(([x, y]) => ({
         x,
@@ -1971,14 +2335,10 @@ function setupStage() {
     keyCollected = false;
     symbolProgress = 0;
 
-    monster.x =
-        data.monsterSpawn[0] * TILE + 20;
-
-    monster.y =
-        data.monsterSpawn[1] * TILE + 20;
+    monster.x = data.monsterSpawn[0] * TILE + 20;
+    monster.y = data.monsterSpawn[1] * TILE + 20;
 
     monster.speed = stageMonsterSpeeds[currentStage];
-
     monster.direction = "down";
     monster.frame = 0;
     monster.animationTimer = 0;
@@ -2001,8 +2361,8 @@ function setupStage() {
 
     setStatus(
         currentStage === 0
-            ? "FIND THE LOST PAGES"
-            : "FIND THE PAGES. THEN FIND THE KEY."
+            ? "EXPLORE THE MANSION. FIND THE LOST PAGES."
+            : "EXPLORE THE PLACE. FIND THE PAGES."
     );
 }
 
@@ -2027,13 +2387,13 @@ function completeStage() {
         transitionPending = true;
 
         menuTitle.textContent =
-            `STAGE ${currentStage + 1} COMPLETED`;
+            `CHAPTER ${currentStage + 1} COMPLETED`;
 
         menuText.textContent =
             `You escaped ${stageNames[currentStage]}. But the next place is waiting for you...`;
 
         startButton.textContent =
-            `ENTER STAGE ${currentStage + 2}`;
+            `ENTER CHAPTER ${currentStage + 2}`;
     } else {
         transitionPending = false;
 
@@ -2111,11 +2471,56 @@ function update(dt) {
     updateAudio(dt);
 
     checkPages();
+    checkKey();
     updateSymbols();
     updateTraps(dt);
     updateMonster(dt);
     checkExit();
 }
+
+// ======================================================
+// PAUSE AND RESUME
+// ======================================================
+
+function pauseGame() {
+    if (
+        !gameRunning ||
+        gameEnded ||
+        gamePaused
+    ) {
+        return;
+    }
+
+    gamePaused = true;
+    gameRunning = false;
+
+    player.moving = false;
+
+    for (const key in keys) {
+        keys[key] = false;
+    }
+
+    pauseOverlay.classList.add("visible");
+}
+
+function resumeGame() {
+    if (!gamePaused) return;
+
+    gamePaused = false;
+    gameRunning = true;
+
+    pauseOverlay.classList.remove("visible");
+    settingsOverlay.classList.remove("visible");
+
+    interactionWasDown = false;
+    lastTime = performance.now();
+}
+
+pauseButton.addEventListener("click", pauseGame);
+
+document
+    .getElementById("resumeGameButton")
+    .addEventListener("click", resumeGame);
 
 // ======================================================
 // RESET AND START
@@ -2172,6 +2577,33 @@ startButton.addEventListener("click", () => {
 });
 
 // ======================================================
+// MAIN MENU
+// ======================================================
+
+document
+    .getElementById("mainMenuButton")
+    .addEventListener("click", () => {
+        gamePaused = false;
+        gameRunning = false;
+        gameEnded = false;
+        transitionPending = false;
+
+        pauseOverlay.classList.remove("visible");
+        settingsOverlay.classList.remove("visible");
+
+        menu.classList.remove("hidden");
+
+        menuTitle.textContent = "THE WHISPERING HALL";
+
+        menuText.textContent =
+            "Five places. Five mysteries. Find the way out before the darkness finds you.";
+
+        startButton.textContent = "ENTER THE HOUSE";
+
+        pauseButton.style.display = "none";
+    });
+
+// ======================================================
 // GAME LOOP
 // ======================================================
 
@@ -2190,357 +2622,6 @@ function gameLoop(timestamp) {
 
     requestAnimationFrame(gameLoop);
 }
-
-// ======================================================
-// PAUSE AND SETTINGS INTERFACE
-// ======================================================
-
-const gameArea = document.getElementById("game-area");
-
-const interfaceStyle = document.createElement("style");
-
-interfaceStyle.textContent = `
-#pauseButton {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    z-index: 10;
-    padding: 10px 17px;
-    color: #eee5d8;
-    background: rgba(15,12,12,.94);
-    border: 1px solid #80645b;
-    font-family: monospace;
-    cursor: pointer;
-    display: none;
-}
-
-#pauseButton:hover,
-.extra-panel button:hover {
-    background: #49302e;
-}
-
-#pauseOverlay,
-#settingsOverlay {
-    position: absolute;
-    inset: 0;
-    z-index: 30;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: rgba(5,4,5,.93);
-    color: #eee5d8;
-    font-family: monospace;
-}
-
-#pauseOverlay.visible,
-#settingsOverlay.visible {
-    display: flex;
-}
-
-.extra-panel {
-    width: min(390px, 88%);
-    max-height: 90%;
-    overflow-y: auto;
-    padding: 28px;
-    background: #151112;
-    border: 1px solid #74544d;
-    box-shadow: 0 0 35px #000;
-    text-align: center;
-}
-
-.extra-panel h2 {
-    color: #d4b6a0;
-    letter-spacing: 4px;
-    margin-top: 0;
-}
-
-.extra-panel button,
-.extra-panel select {
-    display: block;
-    width: 100%;
-    margin-top: 12px;
-    padding: 12px;
-    color: #eee5d8;
-    background: #292020;
-    border: 1px solid #76564d;
-    font-family: monospace;
-    cursor: pointer;
-}
-
-.extra-panel input[type="range"] {
-    width: 100%;
-    accent-color: #a65c52;
-}
-
-.extra-panel label {
-    display: block;
-    text-align: left;
-    margin-top: 20px;
-    color: #c8b8aa;
-}
-
-.extra-panel p {
-    color: #a99b91;
-    font-size: 12px;
-}
-
-#mainSettingsButton {
-    margin-top: 12px;
-}
-`;
-
-document.head.appendChild(interfaceStyle);
-
-// ======================================================
-// CREATE PAUSE BUTTON
-// ======================================================
-
-const pauseButton = document.createElement("button");
-
-pauseButton.id = "pauseButton";
-pauseButton.textContent = "Ⅱ PAUSE";
-
-gameArea.appendChild(pauseButton);
-
-// ======================================================
-// CREATE PAUSE MENU
-// ======================================================
-
-const pauseOverlay = document.createElement("div");
-
-pauseOverlay.id = "pauseOverlay";
-
-pauseOverlay.innerHTML = `
-    <div class="extra-panel">
-        <h2>PAUSED</h2>
-        <p>The hall is silent... for now.</p>
-
-        <button id="resumeGameButton">RESUME</button>
-        <button id="pauseSettingsButton">SETTINGS</button>
-        <button id="mainMenuButton">MAIN MENU</button>
-    </div>
-`;
-
-gameArea.appendChild(pauseOverlay);
-
-// ======================================================
-// CREATE SETTINGS MENU
-// ======================================================
-
-const settingsOverlay = document.createElement("div");
-
-settingsOverlay.id = "settingsOverlay";
-
-settingsOverlay.innerHTML = `
-    <div class="extra-panel">
-        <h2>SETTINGS</h2>
-
-        <label for="volumeSlider">
-            SOUND VOLUME
-        </label>
-
-        <input
-            id="volumeSlider"
-            type="range"
-            min="0"
-            max="100"
-            value="80"
-        >
-
-        <p id="volumeValue">80%</p>
-
-        <button id="muteButton">
-            MUTE SOUND
-        </button>
-
-        <label for="qualitySelect">
-            GRAPHICS QUALITY
-        </label>
-
-        <select id="qualitySelect">
-            <option value="low">LOW</option>
-            <option value="medium">MEDIUM</option>
-            <option value="high" selected>HIGH</option>
-        </select>
-
-        <button id="closeSettingsButton">
-            BACK
-        </button>
-    </div>
-`;
-
-gameArea.appendChild(settingsOverlay);
-
-// ======================================================
-// MAIN MENU SETTINGS BUTTON
-// ======================================================
-
-const mainSettingsButton = document.createElement("button");
-
-mainSettingsButton.id = "mainSettingsButton";
-mainSettingsButton.textContent = "SETTINGS";
-mainSettingsButton.className = "extra-menu-button";
-
-startButton.insertAdjacentElement(
-    "afterend",
-    mainSettingsButton
-);
-
-// ======================================================
-// SETTINGS CONTROLS
-// ======================================================
-
-const volumeSlider =
-    document.getElementById("volumeSlider");
-
-const volumeValue =
-    document.getElementById("volumeValue");
-
-const muteButton =
-    document.getElementById("muteButton");
-
-const qualitySelect =
-    document.getElementById("qualitySelect");
-
-function openSettings() {
-    settingsOverlay.classList.add("visible");
-
-    volumeSlider.value =
-        Math.round(savedVolume * 100);
-
-    volumeValue.textContent =
-        `${volumeSlider.value}%`;
-
-    qualitySelect.value = graphicsQuality;
-
-    muteButton.textContent = soundMuted
-        ? "UNMUTE SOUND"
-        : "MUTE SOUND";
-}
-
-function closeSettings() {
-    settingsOverlay.classList.remove("visible");
-}
-
-volumeSlider.addEventListener("input", () => {
-    savedVolume =
-        Number(volumeSlider.value) / 100;
-
-    volumeValue.textContent =
-        `${volumeSlider.value}%`;
-
-    if (savedVolume > 0 && soundMuted) {
-        soundMuted = false;
-        muteButton.textContent = "MUTE SOUND";
-    }
-
-    applyVolume();
-});
-
-muteButton.addEventListener("click", () => {
-    soundMuted = !soundMuted;
-
-    muteButton.textContent = soundMuted
-        ? "UNMUTE SOUND"
-        : "MUTE SOUND";
-
-    applyVolume();
-});
-
-qualitySelect.addEventListener("change", () => {
-    graphicsQuality = qualitySelect.value;
-
-    setStatus(
-        `GRAPHICS QUALITY: ${graphicsQuality.toUpperCase()}`
-    );
-});
-
-mainSettingsButton.addEventListener(
-    "click",
-    openSettings
-);
-
-document
-    .getElementById("pauseSettingsButton")
-    .addEventListener("click", openSettings);
-
-document
-    .getElementById("closeSettingsButton")
-    .addEventListener("click", closeSettings);
-
-// ======================================================
-// PAUSE AND RESUME
-// ======================================================
-
-function pauseGame() {
-    if (
-        !gameRunning ||
-        gameEnded ||
-        gamePaused
-    ) {
-        return;
-    }
-
-    gamePaused = true;
-    gameRunning = false;
-
-    player.moving = false;
-
-    for (const key in keys) {
-        keys[key] = false;
-    }
-
-    pauseOverlay.classList.add("visible");
-}
-
-function resumeGame() {
-    if (!gamePaused) return;
-
-    gamePaused = false;
-    gameRunning = true;
-
-    pauseOverlay.classList.remove("visible");
-    settingsOverlay.classList.remove("visible");
-
-    interactionWasDown = false;
-
-    lastTime = performance.now();
-}
-
-pauseButton.addEventListener("click", pauseGame);
-
-document
-    .getElementById("resumeGameButton")
-    .addEventListener("click", resumeGame);
-
-// ======================================================
-// MAIN MENU BUTTON
-// ======================================================
-
-document
-    .getElementById("mainMenuButton")
-    .addEventListener("click", () => {
-        gamePaused = false;
-        gameRunning = false;
-        gameEnded = false;
-        transitionPending = false;
-
-        pauseOverlay.classList.remove("visible");
-        settingsOverlay.classList.remove("visible");
-
-        menu.classList.remove("hidden");
-
-        menuTitle.textContent =
-            "THE WHISPERING HALL";
-
-        menuText.textContent =
-            "Five places. Five mysteries. Find the way out before the darkness finds you.";
-
-        startButton.textContent =
-            "CONTINUE CHAPTER";
-
-        pauseButton.style.display = "none";
-    });
 
 // ======================================================
 // INITIALIZE
