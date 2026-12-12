@@ -1,9 +1,6 @@
 
 
 
-
-
-
 // ======================================================
 // THE WHISPERING HALL
 // FIVE CHAPTERS - PALACE EDITION
@@ -29,6 +26,176 @@ const ROWS = 13;
 
 canvas.width = WIDTH;
 canvas.height = HEIGHT;
+
+
+// ======================================================
+// THREE-LANGUAGE INTERFACE (ARABIC / ENGLISH / FRENCH)
+// Arabic is the default language and appears first.
+// ======================================================
+
+const LANGUAGE_KEY = "whisperingHallLanguage";
+const supportedLanguages = ["ar", "en", "fr"];
+let currentLanguage = localStorage.getItem(LANGUAGE_KEY) || "ar";
+if (!supportedLanguages.includes(currentLanguage)) currentLanguage = "ar";
+
+const translations = {
+    "THE WHISPERING HALL": ["القاعة الهامسة", "THE WHISPERING HALL", "LE HALL DES MURMURES"],
+    "Five places. Five mysteries. Find the way out before the darkness finds you.": ["خمسة أماكن، خمسة ألغاز. اعثر على طريق الخروج قبل أن يعثر عليك الظلام.", "Five places. Five mysteries. Find the way out before the darkness finds you.", "Cinq lieux, cinq mystères. Trouvez la sortie avant que les ténèbres ne vous trouvent."],
+    "ENTER THE HOUSE": ["ادخل القصر", "ENTER THE HOUSE", "ENTRER DANS LE MANOIR"],
+    "Ⅱ  PAUSE": ["Ⅱ  إيقاف مؤقت", "Ⅱ  PAUSE", "Ⅱ  PAUSE"],
+    "THE HALL IS WAITING": ["القاعة تنتظرك", "THE HALL IS WAITING", "LE HALL VOUS ATTEND"],
+    "Your journey is paused.": ["تم إيقاف رحلتك مؤقتاً.", "Your journey is paused.", "Votre aventure est en pause."],
+    "CONTINUE EXPLORING": ["مواصلة الاستكشاف", "CONTINUE EXPLORING", "CONTINUER L'EXPLORATION"],
+    "GAME SETTINGS": ["إعدادات اللعبة", "GAME SETTINGS", "PARAMÈTRES DU JEU"],
+    "RETURN TO TITLE": ["العودة إلى القائمة الرئيسية", "RETURN TO TITLE", "RETOUR AU MENU PRINCIPAL"],
+    "MASTER VOLUME": ["مستوى الصوت", "MASTER VOLUME", "VOLUME GÉNÉRAL"],
+    "MUTE SOUND": ["كتم الصوت", "MUTE SOUND", "COUPER LE SON"],
+    "UNMUTE SOUND": ["تشغيل الصوت", "UNMUTE SOUND", "RÉACTIVER LE SON"],
+    "GRAPHICS QUALITY": ["جودة الرسومات", "GRAPHICS QUALITY", "QUALITÉ GRAPHIQUE"],
+    "LOW": ["منخفضة", "LOW", "FAIBLE"],
+    "MEDIUM": ["متوسطة", "MEDIUM", "MOYENNE"],
+    "HIGH": ["عالية", "HIGH", "ÉLEVÉE"],
+    "BACK": ["رجوع", "BACK", "RETOUR"],
+    "⚙  GAME SETTINGS": ["⚙  إعدادات اللعبة", "⚙  GAME SETTINGS", "⚙  PARAMÈTRES DU JEU"],
+    "CHANGE DEVICE": ["تغيير الجهاز", "CHANGE DEVICE", "CHANGER D'APPAREIL"],
+    "HOW DO YOU WANT TO PLAY?": ["كيف تريد اللعب؟", "HOW DO YOU WANT TO PLAY?", "COMMENT VOULEZ-VOUS JOUER ?"],
+    "Choose your control method. You can change it later.": ["اختر طريقة التحكم. يمكنك تغييرها لاحقاً.", "Choose your control method. You can change it later.", "Choisissez votre mode de commande. Vous pourrez le changer plus tard."],
+    "COMPUTER": ["الكمبيوتر", "COMPUTER", "ORDINATEUR"],
+    "MOBILE": ["الهاتف", "MOBILE", "MOBILE"],
+    "ACTION": ["تفاعل", "ACTION", "ACTION"],
+    "THE END": ["النهاية", "THE END", "FIN"],
+    "PLAY AGAIN": ["العب مجدداً", "PLAY AGAIN", "REJOUER"],
+    "YOU ESCAPED": ["لقد نجوت", "YOU ESCAPED", "VOUS AVEZ SURVÉCU"],
+    "IT FOUND YOU": ["لقد عثر عليك", "IT FOUND YOU", "IL VOUS A TROUVÉ"],
+    "You escaped this place.": ["لقد نجوت من هذا المكان.", "You escaped this place.", "Vous avez échappé à cet endroit."],
+    "The darkness has caught you. Try again...": ["لقد أمسك بك الظلام. حاول مجدداً...", "The darkness has caught you. Try again...", "Les ténèbres vous ont rattrapé. Réessayez..."],
+    "TRY AGAIN": ["حاول مجدداً", "TRY AGAIN", "RÉESSAYER"],
+    "You escaped the Heart of Darkness. The whispers have finally stopped... for now.": ["لقد نجوت من قلب الظلام. توقفت الهمسات أخيراً... في الوقت الحالي.", "You escaped the Heart of Darkness. The whispers have finally stopped... for now.", "Vous avez échappé au Cœur des ténèbres. Les murmures se sont enfin arrêtés... pour l'instant."],
+    "Find three lost pages and escape the abandoned mansion.": ["اعثر على ثلاث صفحات مفقودة واخرج من القصر المهجور.", "Find three lost pages and escape the abandoned mansion.", "Trouvez trois pages perdues et quittez le manoir abandonné."],
+    "Find five pages, collect the key and activate the three symbols.": ["اعثر على خمس صفحات، واجمع المفتاح وفعّل الرموز الثلاثة.", "Find five pages, collect the key and activate the three symbols.", "Trouvez cinq pages, récupérez la clé et activez les trois symboles."],
+    "Explore the silent hospital. Find the key and solve its mystery.": ["استكشف المستشفى الصامت. اعثر على المفتاح واكشف سره.", "Explore the silent hospital. Find the key and solve its mystery.", "Explorez l'hôpital silencieux. Trouvez la clé et résolvez son mystère."],
+    "The forgotten station is changing. Find a way out.": ["المحطة المنسية تتغير. ابحث عن طريق للخروج.", "The forgotten station is changing. Find a way out.", "La gare oubliée change. Trouvez une issue."],
+    "The final place. Discover the truth and escape the darkness.": ["المكان الأخير. اكتشف الحقيقة واهرب من الظلام.", "The final place. Discover the truth and escape the darkness.", "Le dernier lieu. Découvrez la vérité et échappez aux ténèbres."],
+    "THE ABANDONED MANSION": ["القصر المهجور", "THE ABANDONED MANSION", "LE MANOIR ABANDONNÉ"],
+    "THE CURSED LIBRARY": ["المكتبة الملعونة", "THE CURSED LIBRARY", "LA BIBLIOTHÈQUE MAUDITE"],
+    "THE SILENT HOSPITAL": ["المستشفى الصامت", "THE SILENT HOSPITAL", "L'HÔPITAL SILENCIEUX"],
+    "THE FORGOTTEN STATION": ["المحطة المنسية", "THE FORGOTTEN STATION", "LA GARE OUBLIÉE"],
+    "THE HEART OF DARKNESS": ["قلب الظلام", "THE HEART OF DARKNESS", "LE CŒUR DES TÉNÈBRES"],
+    "YOU FOUND A LOST PAGE...": ["عثرت على صفحة مفقودة...", "YOU FOUND A LOST PAGE...", "VOUS AVEZ TROUVÉ UNE PAGE PERDUE..."],
+    "GET CLOSER TO THE SYMBOL!": ["اقترب أكثر من الرمز!", "GET CLOSER TO THE SYMBOL!", "APPROCHEZ-VOUS DU SYMBOLE !"],
+    "THE EXIT SEAL HAS BEEN BROKEN!": ["تم كسر ختم المخرج!", "THE EXIT SEAL HAS BEEN BROKEN!", "LE SCEAU DE LA SORTIE A ÉTÉ BRISÉ !"],
+    "A TRAP HAS BLOCKED YOUR WAY!": ["فخّ يسد طريقك!", "A TRAP HAS BLOCKED YOUR WAY!", "UN PIÈGE BLOQUE VOTRE CHEMIN !"],
+    "A CURSED SYMBOL HAS SLOWED YOU!": ["رمز ملعون أبطأ حركتك!", "A CURSED SYMBOL HAS SLOWED YOU!", "UN SYMBOLE MAUDIT VOUS A RALENTI !"],
+    "DANGER! WATCH YOUR STEP!": ["خطر! انتبه لخطواتك!", "DANGER! WATCH YOUR STEP!", "DANGER ! REGARDEZ OÙ VOUS METTEZ LES PIEDS !"],
+    "YOU TRIGGERED A FLOOR TRAP!": ["لقد فعّلت فخاً أرضياً!", "YOU TRIGGERED A FLOOR TRAP!", "VOUS AVEZ DÉCLENCHÉ UN PIÈGE AU SOL !"],
+    "PAGES": ["الصفحات", "PAGES", "PAGES"],
+    "CHAPTER": ["الفصل", "CHAPTER", "CHAPITRE"],
+    "CHAPTER COMPLETED": ["اكتمل الفصل", "CHAPTER COMPLETED", "CHAPITRE TERMINÉ"],
+    "ENTER CHAPTER": ["ابدأ الفصل", "ENTER CHAPTER", "ENTRER DANS LE CHAPITRE"],
+    "You escaped": ["لقد نجوت من", "You escaped", "Vous avez échappé à"],
+    "But the next place is waiting for you...": ["لكن المكان التالي ينتظرك...", "But the next place is waiting for you...", "Mais le prochain lieu vous attend..."],
+    "THE EXIT IS NOW OPEN...": ["المخرج أصبح مفتوحاً...", "THE EXIT IS NOW OPEN...", "LA SORTIE EST MAINTENANT OUVERTE..."],
+    "THE KEY HAS APPEARED...": ["لقد ظهر المفتاح...", "THE KEY HAS APPEARED...", "LA CLÉ EST APPARUE..."],
+    "YOU FOUND THE KEY. FIND THE THREE SYMBOLS.": ["وجدت المفتاح. اعثر على الرموز الثلاثة.", "YOU FOUND THE KEY. FIND THE THREE SYMBOLS.", "VOUS AVEZ TROUVÉ LA CLÉ. TROUVEZ LES TROIS SYMBOLES."],
+    "GET CLOSER TO THE SYMBOL!": ["اقترب أكثر من الرمز!", "GET CLOSER TO THE SYMBOL!", "APPROCHEZ-VOUS DU SYMBOLE !"],
+    "THE EXIT SEAL HAS BEEN BROKEN!": ["تم كسر ختم المخرج!", "THE EXIT SEAL HAS BEEN BROKEN!", "LE SCEAU DE LA SORTIE A ÉTÉ BRISÉ !"],
+    "EXPLORE THE MANSION. FIND THE LOST PAGES.": ["استكشف القصر واعثر على الصفحات المفقودة.", "EXPLORE THE MANSION. FIND THE LOST PAGES.", "EXPLOREZ LE MANOIR ET TROUVEZ LES PAGES PERDUES."],
+    "EXPLORE THE PLACE. FIND THE PAGES.": ["استكشف المكان واعثر على الصفحات.", "EXPLORE THE PLACE. FIND THE PAGES.", "EXPLOREZ LES LIEUX ET TROUVEZ LES PAGES."],
+    "Five places": ["خمسة أماكن", "Five places", "Cinq lieux"]
+};
+
+function languageIndex() {
+    return supportedLanguages.indexOf(currentLanguage);
+}
+
+function translateUiString(value) {
+    const original = String(value);
+    for (const [english, versions] of Object.entries(translations)) {
+        if (original === english || versions.includes(original)) return versions[languageIndex()];
+    }
+    let match = original.match(/^PAGES (\d+) \/ (\d+)$/);
+    if (match) return currentLanguage === "ar" ? `الصفحات ${match[1]} / ${match[2]}` : currentLanguage === "fr" ? `PAGES ${match[1]} / ${match[2]}` : original;
+    match = original.match(/^CHAPTER 0?(\d+) — (.+)$/);
+    if (match) {
+        const chapterName = translateUiString(match[2]);
+        return currentLanguage === "ar" ? `الفصل ${match[1]} — ${chapterName}` : currentLanguage === "fr" ? `CHAPITRE ${match[1]} — ${chapterName}` : `CHAPTER 0${match[1]} — ${chapterName}`;
+    }
+    match = original.match(/^CHAPTER (\d+) COMPLETED$/);
+    if (match) return currentLanguage === "ar" ? `اكتمل الفصل ${match[1]}` : currentLanguage === "fr" ? `CHAPITRE ${match[1]} TERMINÉ` : original;
+    match = original.match(/^ENTER CHAPTER (\d+)$/);
+    if (match) return currentLanguage === "ar" ? `ابدأ الفصل ${match[1]}` : currentLanguage === "fr" ? `ENTRER DANS LE CHAPITRE ${match[1]}` : original;
+    match = original.match(/^SYMBOLS ACTIVATED: (\d+)\/3$/);
+    if (match) return currentLanguage === "ar" ? `الرموز المفعّلة: ${match[1]}/3` : currentLanguage === "fr" ? `SYMBOLES ACTIVÉS : ${match[1]}/3` : original;
+    if (original.startsWith("You escaped ") && original.includes(". But the next place is waiting for you...")) {
+        const place = original.slice("You escaped ".length, original.indexOf(". But the next place"));
+        const translatedPlace = translateUiString(place);
+        return currentLanguage === "ar" ? `لقد نجوت من ${translatedPlace}. لكن المكان التالي ينتظرك...` : currentLanguage === "fr" ? `Vous avez échappé à ${translatedPlace}. Mais le prochain lieu vous attend...` : original;
+    }
+    return original;
+}
+
+function translateElementTree(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    for (const node of textNodes) {
+        const translated = translateUiString(node.nodeValue.trim());
+        if (translated !== node.nodeValue.trim()) {
+            const leading = node.nodeValue.match(/^\s*/)?.[0] || "";
+            const trailing = node.nodeValue.match(/\s*$/)?.[0] || "";
+            node.nodeValue = leading + translated + trailing;
+        }
+    }
+    root.querySelectorAll("input[placeholder],button[title],*[aria-label]").forEach(el => {
+        for (const attr of ["placeholder", "title", "aria-label"]) {
+            if (el.hasAttribute(attr)) el.setAttribute(attr, translateUiString(el.getAttribute(attr)));
+        }
+    });
+}
+
+const languageSelector = document.createElement("select");
+languageSelector.id = "languageSelector";
+languageSelector.setAttribute("aria-label", "Language");
+languageSelector.innerHTML = `
+    <option value="ar">العربية</option>
+    <option value="en">English</option>
+    <option value="fr">Français</option>
+`;
+languageSelector.value = currentLanguage;
+gameArea.appendChild(languageSelector);
+
+const languageStyle = document.createElement("style");
+languageStyle.textContent = `
+#languageSelector {
+    position:absolute; z-index:120; top:12px; right:12px;
+    min-width:132px; padding:10px 12px; border-radius:9px;
+    color:#eee6d8; background:rgba(18,16,17,.94);
+    border:1px solid rgba(210,190,160,.55); font:600 14px Arial,sans-serif;
+    cursor:pointer; direction:rtl;
+}
+#menu, #pauseOverlay, #settingsOverlay, #deviceChoiceOverlay { text-align:center; }
+#menu[dir="rtl"], #pauseOverlay[dir="rtl"], #settingsOverlay[dir="rtl"], #deviceChoiceOverlay[dir="rtl"] { direction:rtl; }
+#menu[dir="ltr"], #pauseOverlay[dir="ltr"], #settingsOverlay[dir="ltr"], #deviceChoiceOverlay[dir="ltr"] { direction:ltr; }
+`;
+document.head.appendChild(languageStyle);
+
+function applyLanguage() {
+    currentLanguage = languageSelector.value;
+    localStorage.setItem(LANGUAGE_KEY, currentLanguage);
+    const rtl = currentLanguage === "ar";
+    document.documentElement.lang = currentLanguage;
+    document.documentElement.dir = rtl ? "rtl" : "ltr";
+    [menu, pauseOverlay, settingsOverlay, deviceChoiceOverlay].forEach(el => {
+        if (el) el.dir = rtl ? "rtl" : "ltr";
+    });
+    languageSelector.dir = rtl ? "rtl" : "ltr";
+    translateElementTree(gameArea);
+    updateHUD();
+}
+
+languageSelector.addEventListener("change", applyLanguage);
+const languageObserver = new MutationObserver(() => translateElementTree(gameArea));
+languageObserver.observe(gameArea, { childList: true, subtree: true, characterData: true });
 
 // ======================================================
 // CHAPTERS
@@ -301,7 +468,7 @@ let graphicsQuality = "high";
 const player = {
     x: 60,
     y: 60,
-    radius: 11,
+    radius: 9,
     speed: 145,
     direction: "down",
     frame: 0,
@@ -1294,9 +1461,9 @@ function drawPlayer() {
             directions[player.direction],
             player.frame,
             player.x,
-            player.y + 9,
-            52,
-            62
+            player.y + 7,
+            42,
+            50
         );
     } else {
         ctx.fillStyle = "#eee9df";
@@ -2831,6 +2998,7 @@ pauseButton.style.display = "none";
 setupStage();
 drawGame();
 applyDeviceMode();
+applyLanguage();
 
 requestAnimationFrame(gameLoop);
 
