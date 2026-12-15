@@ -1,280 +1,165 @@
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;900&family=Share+Tech+Mono&display=swap');
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
+* { margin: 0; padding: 0; box-sizing: border-box; }
 body {
   min-height: 100vh;
+  background: radial-gradient(ellipse at center, #191319 0%, #09080b 65%, #030304 100%);
+  color: #ddd4cb; font-family: Georgia, serif;
+  display: flex; justify-content: center; align-items: center; overflow: hidden;
+}
+#game { width: min(96vw, 1000px); display: flex; flex-direction: column; gap: 14px; }
+#hud { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 42px; border-bottom: 1px solid #3a292c; padding: 0 4px 12px; }
+.game-logo { font-family: 'Cinzel', Georgia, serif; font-size: 15px; letter-spacing: 3px; color: #c6b8ad; }
+#pages { color: #8f8580; font-family: 'Share Tech Mono', monospace; font-size: 13px; letter-spacing: 2px; }
+#pages span { color: #c94b50; margin-left: 5px; }
+#status { color: #a18b86; font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 1px; }
+#game-area { position: relative; width: 100%; border: 1px solid #493438; background: #09080b; box-shadow: 0 0 25px #000, 0 0 65px rgba(100, 0, 15, 0.12); overflow: hidden; }
+#gameCanvas { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #100e12; }
+#menu { position: absolute; inset: 0; z-index: 5; display: flex; justify-content: center; align-items: center; text-align: center; background: radial-gradient(ellipse, rgba(35, 14, 20, 0.72), rgba(3, 3, 6, 0.96)); transition: opacity 0.4s; }
+#menu.hidden { opacity: 0; pointer-events: none; visibility: hidden; }
+.menu-content { width: min(90%, 520px); padding: 25px; }
+.eyebrow { color: #9d5558; font-family: 'Share Tech Mono', monospace; font-size: 12px; letter-spacing: 5px; margin-bottom: 18px; }
+#menuTitle { font-family: 'Cinzel', Georgia, serif; color: #e1d5ce; font-size: clamp(30px, 6vw, 57px); line-height: 1.2; letter-spacing: 4px; font-weight: 500; text-shadow: 0 0 15px rgba(150, 0, 20, 0.35), 0 4px 15px #000; }
+.red-line { width: 90px; height: 2px; margin: 22px auto; background: #a52e37; box-shadow: 0 0 12px #8b1825; }
+#menuText { color: #aaa09b; font-size: 14px; line-height: 1.8; margin: 0 auto 26px; max-width: 360px; }
+#startButton { padding: 15px 32px; background: #260d13; border: 1px solid #87333b; color: #e8dcd5; font-family: 'Cinzel', Georgia, serif; font-size: 13px; letter-spacing: 3px; cursor: pointer; transition: 0.25s; }
+#startButton:hover { background: #641d28; border-color: #d15b63; box-shadow: 0 0 25px rgba(180, 0, 25, 0.35); }
+#startButton:active { transform: scale(0.97); }
+.controls { margin-top: 30px; color: #766c6b; font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 2px; line-height: 2; }
+#footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: #685c5c; font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 1px; }
+@media (max-width: 650px) {
+  body { overflow: auto; }
+  #game { width: 98vw; }
+  #hud { flex-wrap: wrap; }
+  .game-logo { font-size: 12px; }
+  #status { width: 100%; font-size: 9px; }
+  #footer { font-size: 8px; }
+  #menuTitle { font-size: 30px; }
+  #menuText { font-size: 12px; }
+  .controls { font-size: 8px; }
+}
 
-  background:
-    radial-gradient(
-      ellipse at center,
-      #191319 0%,
-      #09080b 65%,
-      #030304 100%
-    );
-
-  color: #ddd4cb;
+/* =====================================================
+   CHAPTER 6 - FULLSCREEN 3D FIRST-PERSON EXPERIENCE
+   ===================================================== */
+#final3DStage {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  background: #08060b;
+  color: #e6d9d0;
   font-family: Georgia, serif;
-
-  display: flex;
-  justify-content: center;
-  align-items: center;
-
-  overflow: hidden;
 }
-
-#game {
-  width: min(96vw, 1000px);
-
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* HUD */
-
-#hud {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-
-  min-height: 42px;
-
-  border-bottom: 1px solid #3a292c;
-  padding: 0 4px 12px;
-}
-
-.game-logo {
-  font-family: 'Cinzel', Georgia, serif;
-  font-size: 15px;
-  letter-spacing: 3px;
-  color: #c6b8ad;
-}
-
-#pages {
-  color: #8f8580;
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 13px;
-  letter-spacing: 2px;
-}
-
-#pages span {
-  color: #c94b50;
-  margin-left: 5px;
-}
-
-#status {
-  color: #a18b86;
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-
-/* GAME AREA */
-
-#game-area {
-  position: relative;
-  width: 100%;
-
-  border: 1px solid #493438;
-  background: #09080b;
-
-  box-shadow:
-    0 0 25px #000,
-    0 0 65px rgba(100, 0, 15, 0.12);
-
-  overflow: hidden;
-}
-
-#gameCanvas {
-  display: block;
-  width: 100%;
-  height: auto;
-
-  image-rendering: pixelated;
-  background: #100e12;
-}
-
-/* MENU */
-
-#menu {
+#final3DStage.final3d-active { display: block; }
+#final3DStage canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+}
+.final3d-top {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 26px;
+  background: linear-gradient(#08060bd9, transparent);
+  pointer-events: none;
+}
+.final3d-brand, .final3d-chapter, .final3d-hint {
+  font-family: 'Share Tech Mono', monospace;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 8px #000;
+}
+.final3d-brand { color: #d8c9bd; font-size: 13px; }
+.final3d-chapter { color: #bd777e; font-size: 12px; }
+.final3d-bottom {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(transparent, #050408c9);
+  pointer-events: none;
+}
+.final3d-hint { color: #c5b8b1; font-size: 11px; text-align: center; }
+.final3d-prompt {
+  min-height: 22px;
+  color: #f0d3a8;
+  font: 14px 'Share Tech Mono', monospace;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 8px #000;
+}
+.final3d-crosshair {
+  position: absolute;
+  z-index: 2;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  color: #f0e8df;
+  opacity: .75;
+  font: 22px monospace;
+  pointer-events: none;
+}
+.final3d-panel {
+  position: absolute;
   z-index: 5;
-
+  inset: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-
+  padding: 18px;
+  background: #050309bd;
+  backdrop-filter: blur(5px);
+}
+.final3d-panel[hidden] { display: none; }
+.final3d-panel-box {
+  width: min(620px, 94vw);
+  max-height: 88vh;
+  overflow: auto;
+  padding: 30px;
   text-align: center;
-
-  background:
-    radial-gradient(
-      ellipse,
-      rgba(35, 14, 20, 0.72),
-      rgba(3, 3, 6, 0.96)
-    );
-
-  transition: opacity 0.4s;
+  border: 1px solid #654149;
+  background: linear-gradient(145deg, #1c141c, #09080d);
+  box-shadow: 0 20px 90px #000;
 }
-
-#menu.hidden {
-  opacity: 0;
-  pointer-events: none;
-  visibility: hidden;
-}
-
-.menu-content {
-  width: min(90%, 520px);
-  padding: 25px;
-}
-
-.eyebrow {
-  color: #9d5558;
-
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 12px;
-  letter-spacing: 5px;
-
-  margin-bottom: 18px;
-}
-
-#menuTitle {
-  font-family: 'Cinzel', Georgia, serif;
-
-  color: #e1d5ce;
-  font-size: clamp(30px, 6vw, 57px);
-
-  line-height: 1.2;
-  letter-spacing: 4px;
-  font-weight: 500;
-
-  text-shadow:
-    0 0 15px rgba(150, 0, 20, 0.35),
-    0 4px 15px #000;
-}
-
-.red-line {
-  width: 90px;
-  height: 2px;
-
-  margin: 22px auto;
-
-  background: #a52e37;
-  box-shadow: 0 0 12px #8b1825;
-}
-
-#menuText {
-  color: #aaa09b;
-
-  font-size: 14px;
-  line-height: 1.8;
-
-  margin: 0 auto 26px;
-  max-width: 360px;
-}
-
-/* BUTTON */
-
-#startButton {
-  padding: 15px 32px;
-
-  background: #260d13;
-  border: 1px solid #87333b;
-
-  color: #e8dcd5;
-
-  font-family: 'Cinzel', Georgia, serif;
-  font-size: 13px;
-  letter-spacing: 3px;
-
+.final3d-eyebrow { color: #b66a72; font: 11px 'Share Tech Mono', monospace; letter-spacing: 4px; margin-bottom: 14px; }
+.final3d-panel-box h2 { color: #eee0d5; font: 500 clamp(23px, 4vw, 36px) 'Cinzel', Georgia, serif; letter-spacing: 2px; margin-bottom: 16px; }
+.final3d-panel-box p { color: #bcb0aa; font-size: 15px; line-height: 1.8; margin: 0 auto 22px; max-width: 500px; }
+.final3d-button, .final3d-paper {
+  border: 1px solid #8e414b;
+  background: #35151d;
+  color: #f0e4dc;
+  padding: 13px 19px;
+  margin: 6px;
   cursor: pointer;
-  transition: 0.25s;
-}
-
-#startButton:hover {
-  background: #641d28;
-  border-color: #d15b63;
-
-  box-shadow:
-    0 0 25px rgba(180, 0, 25, 0.35);
-}
-
-#startButton:active {
-  transform: scale(0.97);
-}
-
-/* CONTROLS */
-
-.controls {
-  margin-top: 30px;
-
-  color: #766c6b;
-
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 2px;
-
-  line-height: 2;
-}
-
-/* FOOTER */
-
-#footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-
-  color: #685c5c;
-
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 10px;
+  font: 12px 'Cinzel', Georgia, serif;
   letter-spacing: 1px;
+  transition: .2s;
 }
-
-/* RESPONSIVE */
-
+.final3d-button:hover, .final3d-paper:hover:not(:disabled) { background: #6a2531; border-color: #d17a83; }
+.final3d-button.secondary { background: #171219; border-color: #55444b; }
+.final3d-paper-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 15px 0 20px; }
+.final3d-paper { min-height: 58px; margin: 0; font-size: 10px; }
+.final3d-paper:disabled { opacity: .65; cursor: default; border-color: #64734e; background: #20271e; }
 @media (max-width: 650px) {
-  body {
-    overflow: auto;
-  }
-
-  #game {
-    width: 98vw;
-  }
-
-  #hud {
-    flex-wrap: wrap;
-  }
-
-  .game-logo {
-    font-size: 12px;
-  }
-
-  #status {
-    width: 100%;
-    font-size: 9px;
-  }
-
-  #footer {
-    font-size: 8px;
-  }
-
-  #menuTitle {
-    font-size: 30px;
-  }
-
-  #menuText {
-    font-size: 12px;
-  }
-
-  .controls {
-    font-size: 8px;
-  }
+  .final3d-top { padding: 13px; flex-direction: column; gap: 6px; }
+  .final3d-brand { font-size: 11px; }
+  .final3d-chapter { font-size: 10px; }
+  .final3d-panel-box { padding: 22px 16px; }
+  .final3d-panel-box p { font-size: 13px; }
+  .final3d-paper-grid { grid-template-columns: 1fr; }
+  .final3d-hint { font-size: 9px; letter-spacing: 1px; }
 }
