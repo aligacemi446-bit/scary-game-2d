@@ -1,0 +1,378 @@
+
+/* =========================================================
+   THE WHISPERING HALL - CHAPTER 6 (3D FIRST PERSON)
+   Requires THREE.js r128 global.
+   ========================================================= */
+(function () {
+  const chapter = document.getElementById('final3DStage');
+  if (!chapter || !window.THREE) {
+    console.error('Chapter 6 could not start: Three.js or #final3DStage is missing.');
+    return;
+  }
+
+  let renderer, scene, camera, clock, animationId;
+  let player = { x: 0, z: 5, yaw: Math.PI, pitch: 0, speed: 4.2 };
+  let keys = Object.create(null);
+  let locked = false;
+  let phase = 'explore';
+  let placed = new Set();
+  let paperCount = 0;
+  let monster, exitDoor, desk, portrait, overlay, prompt, hint, crosshair;
+  let collapseTime = 0;
+  let lastTime = 0;
+  let touchLook = null;
+  let finished = false;
+
+  const CHAPTERS = [
+    'THE ABANDONED MANSION', 'THE CURSED LIBRARY', 'THE SILENT HOSPITAL',
+    'THE FORGOTTEN STATION', 'THE HEART OF DARKNESS'
+  ];
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function buildUI() {
+    chapter.innerHTML = '';
+    chapter.classList.add('final3d-active');
+    const top = el('div', 'final3d-top');
+    top.innerHTML = '<div class="final3d-brand">THE WHISPERING HALL</div><div class="final3d-chapter">CHAPTER 06 · THE FINAL TRUTH</div>';
+    chapter.appendChild(top);
+    const bottom = el('div', 'final3d-bottom');
+    hint = el('div', 'final3d-hint', 'WASD MOVE · MOUSE LOOK · E INTERACT · ESC RELEASE MOUSE');
+    prompt = el('div', 'final3d-prompt', '');
+    crosshair = el('div', 'final3d-crosshair', '+');
+    bottom.append(hint, prompt);
+    chapter.append(top, bottom, crosshair);
+    overlay = el('div', 'final3d-panel');
+    overlay.hidden = true;
+    chapter.appendChild(overlay);
+  }
+
+  function showPanel(title, message, buttons) {
+    overlay.innerHTML = '';
+    const box = el('div', 'final3d-panel-box');
+    box.append(el('div', 'final3d-eyebrow', 'THE FINAL TRUTH'));
+    box.append(el('h2', '', title));
+    const p = el('p', '', message);
+    box.append(p);
+    (buttons || []).forEach(item => {
+      const b = el('button', 'final3d-button', item.label);
+      b.addEventListener('click', item.action);
+      box.appendChild(b);
+    });
+    overlay.appendChild(box);
+    overlay.hidden = false;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  function hidePanel() { overlay.hidden = true; }
+
+  function material(color, roughness = 0.86, metalness = 0.04) {
+    return new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  }
+
+  function box(w, h, d, x, y, z, mat, parent = scene) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  function makeTextTexture(text) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#d9c6a5'; g.fillRect(0, 0, 512, 512);
+    g.fillStyle = '#382a28'; g.fillRect(18, 18, 476, 476);
+    g.fillStyle = '#d9c6a5'; g.fillRect(28, 28, 456, 456);
+    g.fillStyle = '#2a2021'; g.textAlign = 'center';
+    g.font = 'bold 30px Georgia'; g.fillText('THE WHISPERING HALL', 256, 90);
+    g.font = '22px Georgia';
+    ['A name was taken from the light.', 'A promise was buried below.', 'The pages remember what the house forgot.', 'The final seal was never meant to break.'].forEach((line, i) => g.fillText(line, 256, 175 + i * 55));
+    g.strokeStyle = '#6d3033'; g.lineWidth = 5; g.strokeRect(42, 42, 428, 428);
+    const tex = new THREE.CanvasTexture(c); tex.needsUpdate = true; return tex;
+  }
+
+  function makePortraitTexture() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 640;
+    const g = c.getContext('2d');
+    g.fillStyle = '#17131a'; g.fillRect(0, 0, 512, 640);
+    const grad = g.createRadialGradient(256, 220, 20, 256, 260, 300);
+    grad.addColorStop(0, '#66505b'); grad.addColorStop(1, '#09080c');
+    g.fillStyle = grad; g.fillRect(0, 0, 512, 640);
+    g.fillStyle = '#b6a18e'; g.fillRect(72, 48, 368, 544);
+    g.fillStyle = '#251c25'; g.fillRect(90, 66, 332, 508);
+    // A human silhouette, deliberately mysterious and non-graphic.
+    g.fillStyle = '#100e15'; g.beginPath(); g.ellipse(256, 220, 110, 142, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2a2029'; g.beginPath(); g.moveTo(130, 565); g.quadraticCurveTo(120, 370, 256, 340); g.quadraticCurveTo(392, 370, 382, 565); g.fill();
+    g.fillStyle = '#c7a9a0'; g.beginPath(); g.ellipse(256, 245, 63, 82, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#17121a'; g.fillRect(188, 230, 136, 24);
+    g.fillStyle = '#8b2833'; g.fillRect(228, 268, 56, 7);
+    g.fillStyle = '#d7c6ad'; g.textAlign = 'center'; g.font = 'bold 25px Georgia'; g.fillText('BEFORE THE CURSE', 256, 610);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function addRoom() {
+    const floorMat = material('#29252a');
+    const wallMat = material('#211b22');
+    const trimMat = material('#59434a', 0.55, 0.22);
+    const ceilingMat = material('#17131a');
+    box(24, 0.5, 34, 0, -0.3, -5, floorMat);
+    box(24, 0.5, 34, 0, 6.2, -5, ceilingMat);
+    box(0.5, 6.5, 34, -12, 3, -5, wallMat);
+    box(0.5, 6.5, 34, 12, 3, -5, wallMat);
+    box(24, 6.5, 0.5, 0, 3, -22, wallMat);
+    box(24, 6.5, 0.5, 0, 3, 12, wallMat);
+    for (let z = -18; z <= 8; z += 6) {
+      box(0.16, 5.8, 0.16, -11.65, 3, z, trimMat);
+      box(0.16, 5.8, 0.16, 11.65, 3, z, trimMat);
+      box(23.2, 0.16, 0.16, 0, 5.75, z, trimMat);
+    }
+    // Tall windows on both sides.
+    const glass = new THREE.MeshStandardMaterial({ color: '#342b45', emissive: '#281b45', emissiveIntensity: 0.7, roughness: 0.35 });
+    for (const side of [-1, 1]) for (let z = -16; z <= 2; z += 9) {
+      box(0.12, 3.6, 3.1, side * 11.72, 3.5, z, glass);
+      box(0.2, 3.9, 0.18, side * 11.55, 3.5, z - 1.6, trimMat);
+      box(0.2, 3.9, 0.18, side * 11.55, 3.5, z + 1.6, trimMat);
+    }
+    // Central runner carpet.
+    box(5.8, 0.06, 25, 0, 0.01, -6, material('#3b2029'));
+    for (let z = -17; z < 6; z += 2) box(5.3, 0.025, 0.035, 0, 0.055, z, trimMat);
+  }
+
+  function addFurniture() {
+    const wood = material('#3b2521');
+    const darkWood = material('#211719');
+    desk = new THREE.Group();
+    box(4.8, 0.28, 2.2, 0, 1.25, -5, wood, desk);
+    box(0.28, 1.2, 0.28, -2.05, 0.62, -5.8, darkWood, desk);
+    box(0.28, 1.2, 0.28, 2.05, 0.62, -5.8, darkWood, desk);
+    box(0.28, 1.2, 0.28, -2.05, 0.62, -4.2, darkWood, desk);
+    box(0.28, 1.2, 0.28, 2.05, 0.62, -4.2, darkWood, desk);
+    scene.add(desk);
+    // Five stacks, one from each earlier chapter.
+    for (let i = 0; i < 5; i++) {
+      const paper = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.035, 1.05), new THREE.MeshStandardMaterial({ color: '#cbbd9e', roughness: 1 }));
+      paper.position.set(-1.7 + i * 0.85, 1.42, -5.15);
+      paper.rotation.y = (i - 2) * 0.055;
+      paper.userData.chapter = i;
+      paper.name = 'paper-' + i;
+      desk.add(paper);
+      const ink = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.008, 0.025), material('#54433d'));
+      ink.position.set(paper.position.x, 1.445, -5.15);
+      desk.add(ink);
+    }
+    // Portrait frame on the wall behind the table.
+    const frame = box(2.4, 3.1, 0.18, 0, 2.8, -21.55, material('#72563b', 0.48, 0.3));
+    portrait = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 2.72), new THREE.MeshBasicMaterial({ map: makePortraitTexture() }));
+    portrait.position.set(0, 2.8, -21.43);
+    portrait.visible = false;
+    scene.add(portrait);
+    // Exit door at far end.
+    exitDoor = new THREE.Group();
+    box(4.2, 5.3, 0.3, 0, 2.65, -21.6, material('#140f13'), exitDoor);
+    box(3.7, 4.9, 0.12, 0, 2.65, -21.38, material('#39242a'), exitDoor);
+    const glow = new THREE.PointLight('#c44b57', 0, 10); glow.position.set(0, 2.5, -20.8); exitDoor.add(glow); exitDoor.userData.glow = glow;
+    scene.add(exitDoor);
+    // Statues and candle-like lights.
+    for (const x of [-8.5, 8.5]) {
+      const pedestal = box(1.4, 1.2, 1.4, x, 0.6, -12, material('#51444a'));
+      const statue = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 1.5, 5, 8), material('#75636b'));
+      statue.position.set(x, 2.2, -12); statue.castShadow = true; scene.add(statue);
+      const light = new THREE.PointLight('#e3a875', 1.15, 8); light.position.set(x, 3.2, -12); scene.add(light);
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: '#ffbf79' })); flame.position.copy(light.position); scene.add(flame);
+    }
+  }
+
+  function createMonster() {
+    monster = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.58, 1.45, 5, 8), material('#09080d'));
+    body.position.y = 1.45; monster.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), material('#17121a'));
+    head.position.y = 2.65; monster.add(head);
+    const eyesMat = new THREE.MeshBasicMaterial({ color: '#a82b3c' });
+    for (const x of [-0.22, 0.22]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), eyesMat); eye.position.set(x, 2.72, -0.55); monster.add(eye); }
+    monster.position.set(0, 0, -17);
+    monster.visible = false;
+    scene.add(monster);
+  }
+
+  function init3D() {
+    scene = new THREE.Scene(); scene.background = new THREE.Color('#09070c'); scene.fog = new THREE.FogExp2('#09070c', 0.027);
+    camera = new THREE.PerspectiveCamera(74, chapter.clientWidth / chapter.clientHeight, 0.1, 90);
+    camera.position.set(player.x, 1.68, player.z);
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+    renderer.setSize(chapter.clientWidth, chapter.clientHeight);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    chapter.insertBefore(renderer.domElement, chapter.querySelector('.final3d-top'));
+    const hemi = new THREE.HemisphereLight('#8d829a', '#171018', 0.65); scene.add(hemi);
+    const moon = new THREE.DirectionalLight('#9d91bb', 0.65); moon.position.set(-5, 10, 4); moon.castShadow = true; scene.add(moon);
+    const red = new THREE.PointLight('#7f263d', 1.7, 22); red.position.set(0, 4.4, -18); scene.add(red);
+    const playerLight = new THREE.PointLight('#e1d9d0', 1.05, 8); camera.add(playerLight); scene.add(camera);
+    addRoom(); addFurniture(); createMonster();
+    clock = new THREE.Clock();
+    window.addEventListener('resize', resize);
+    renderer.domElement.addEventListener('click', requestLock);
+    document.addEventListener('pointerlockchange', lockChange);
+    document.addEventListener('mousemove', mouseMove);
+    window.addEventListener('keydown', keyDown);
+    window.addEventListener('keyup', keyUp);
+    renderer.domElement.addEventListener('touchstart', touchStart, { passive: false });
+    renderer.domElement.addEventListener('touchmove', touchMove, { passive: false });
+    renderer.domElement.addEventListener('touchend', () => touchLook = null);
+    requestAnimationFrame(loop);
+    showPanel('THE FINAL TRUTH', `You have escaped five places and collected ${paperCount} pages. Find the old table and arrange the five chapter records to reveal the truth.`, [
+      { label: 'ENTER THE FINAL CHAPTER', action: () => { hidePanel(); requestLock(); } }
+    ]);
+  }
+
+  function resize() {
+    if (!renderer || !camera) return;
+    camera.aspect = chapter.clientWidth / chapter.clientHeight;
+    camera.updateProjectionMatrix(); renderer.setSize(chapter.clientWidth, chapter.clientHeight);
+  }
+  function requestLock() { if (renderer && renderer.domElement.requestPointerLock && phase !== 'ended') renderer.domElement.requestPointerLock(); }
+  function lockChange() { locked = document.pointerLockElement === renderer?.domElement; }
+  function mouseMove(e) { if (!locked || overlay && !overlay.hidden) return; player.yaw -= e.movementX * 0.0022; player.pitch -= e.movementY * 0.0018; player.pitch = Math.max(-1.25, Math.min(1.25, player.pitch)); }
+  function keyDown(e) {
+    const k = e.key.toLowerCase(); keys[k] = true;
+    if (['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) e.preventDefault();
+    if (k === 'e' && !e.repeat && phase === 'explore') interact();
+    if (k === 'escape' && phase === 'explore' && overlay.hidden) hint.textContent = 'CLICK THE SCENE TO CONTINUE · WASD MOVE · E INTERACT';
+  }
+  function keyUp(e) { keys[e.key.toLowerCase()] = false; }
+  function touchStart(e) { if (!e.touches.length) return; touchLook = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }
+  function touchMove(e) { if (!touchLook || !e.touches.length) return; const t = e.touches[0]; player.yaw -= (t.clientX - touchLook.x) * 0.004; player.pitch -= (t.clientY - touchLook.y) * 0.003; touchLook = { x: t.clientX, y: t.clientY }; }
+
+  function interact() {
+    const dx = player.x, dz = player.z;
+    const nearDesk = Math.hypot(dx, dz + 5) < 3.5 && Math.abs(dx) < 4;
+    if (phase === 'explore' && nearDesk) { openPaperPanel(); return; }
+    if (phase === 'escape' && Math.hypot(dx, dz + 20.5) < 3.2) { finishEnding(); return; }
+    if (phase === 'explore') prompt.textContent = 'FIND THE TABLE';
+  }
+
+  function openPaperPanel() {
+    if (placed.size === 5) { showReveal(); return; }
+    const boxNode = el('div', 'final3d-panel-box');
+    boxNode.append(el('div', 'final3d-eyebrow', 'THE FIVE CHAPTERS'));
+    boxNode.append(el('h2', '', 'ARRANGE THE RECORDS'));
+    boxNode.append(el('p', '', 'Place every chapter record on the table. The pages you collected have been gathered into five bundles.'));
+    const grid = el('div', 'final3d-paper-grid');
+    CHAPTERS.forEach((name, i) => {
+      const b = el('button', 'final3d-paper', placed.has(i) ? '✓ ' + name : 'PLACE · ' + name);
+      b.disabled = placed.has(i);
+      b.addEventListener('click', () => {
+        placed.add(i);
+        b.disabled = true; b.textContent = '✓ ' + name;
+        const paper = desk.children.find(o => o.name === 'paper-' + i);
+        if (paper) { paper.position.y += 0.05; paper.material.color.set('#e7d7b6'); }
+        if (placed.size === 5) {
+          setTimeout(showReveal, 350);
+        }
+      });
+      grid.appendChild(b);
+    });
+    boxNode.appendChild(grid);
+    const close = el('button', 'final3d-button secondary', 'CLOSE'); close.addEventListener('click', hidePanel); boxNode.appendChild(close);
+    overlay.innerHTML = ''; overlay.appendChild(boxNode); overlay.hidden = false;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  function showReveal() {
+    phase = 'reveal';
+    portrait.visible = true;
+    showPanel('THE FACE IN THE PAGES', 'The portrait is the same person as the creature that hunted you. This was his face before the curse was placed upon him. A voice rises from the paper: “Everything will collapse now.”', [
+      { label: 'RUN', action: beginCollapse }
+    ]);
+  }
+
+  function beginCollapse() {
+    hidePanel(); phase = 'collapse'; collapseTime = 0;
+    hint.textContent = 'THE HOUSE IS COLLAPSING · FIND THE EXIT';
+    monster.visible = true; monster.position.set(0, 0, -16.5);
+    exitDoor.userData.glow.intensity = 5;
+    requestLock();
+  }
+
+  function update(dt) {
+    if (phase === 'ended' || (overlay && !overlay.hidden)) return;
+    const forward = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+    const side = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+    const len = Math.hypot(forward, side) || 1;
+    const speed = player.speed * (phase === 'collapse' ? 1.16 : 1);
+    const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+    const rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
+    const nx = player.x + (fx * forward / len + rx * side / len) * speed * dt;
+    const nz = player.z + (fz * forward / len + rz * side / len) * speed * dt;
+    // Room boundaries and a solid collision box around the desk.
+    const insideRoom = nx > -10.8 && nx < 10.8 && nz > -20.8 && nz < 10.7;
+    const hitsDesk = Math.abs(nx) < 2.85 && nz < -3.45 && nz > -6.65;
+    if (insideRoom && !hitsDesk) { player.x = nx; player.z = nz; }
+    camera.position.set(player.x, 1.68, player.z);
+    camera.rotation.order = 'YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch;
+    const nearDesk = Math.hypot(player.x, player.z + 5) < 3.5;
+    const nearExit = Math.hypot(player.x, player.z + 20.5) < 3.2;
+    prompt.textContent = phase === 'escape' && nearExit ? 'PRESS E · ESCAPE' : phase === 'explore' && nearDesk ? 'PRESS E · EXAMINE THE PAPERS' : '';
+    if (phase === 'collapse') {
+      collapseTime += dt;
+      scene.fog.density = 0.027 + Math.min(0.045, collapseTime * 0.003);
+      exitDoor.userData.glow.intensity = 4 + Math.sin(collapseTime * 8) * 1.3;
+      // The monster follows from behind at a steady, fair pace.
+      const vx = player.x - monster.position.x, vz = player.z - monster.position.z;
+      const distance = Math.hypot(vx, vz) || 1;
+      monster.position.x += (vx / distance) * 1.45 * dt;
+      monster.position.z += (vz / distance) * 1.45 * dt;
+      monster.lookAt(player.x, 1.2, player.z);
+      if (nearExit) phase = 'escape';
+      if (distance < 1.1) { showPanel('THE HOUSE REMEMBERS', 'The darkness has reached you. The final truth remains, but the escape is lost.', [{ label: 'TRY AGAIN', action: restartEscape }]); phase = 'caught'; }
+    }
+    if (phase === 'escape' && nearExit) prompt.textContent = 'PRESS E · ESCAPE';
+  }
+
+  function restartEscape() {
+    hidePanel(); player.x = 0; player.z = 8; monster.position.set(0, 0, -16.5); collapseTime = 0; phase = 'collapse'; requestLock();
+  }
+  function finishEnding() {
+    phase = 'ended'; finished = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+    showPanel('THE END?', 'You escaped the collapsing hall. But from somewhere beyond the door, a final whisper follows you into the dark…', [
+      { label: 'RETURN TO THE MAIN MENU', action: () => { window.location.reload(); } }
+    ]);
+  }
+
+  function animateCollapse(dt) {
+    if (phase !== 'collapse') return;
+    // Small camera tremor and falling architectural fragments.
+    const shake = Math.min(0.045, collapseTime * 0.002) * Math.sin(collapseTime * 24);
+    camera.position.x += shake;
+    if (Math.random() < 0.035) {
+      const debris = new THREE.Mesh(new THREE.BoxGeometry(0.15 + Math.random() * 0.35, 0.12 + Math.random() * 0.3, 0.15 + Math.random() * 0.35), material('#51464b'));
+      debris.position.set((Math.random() - 0.5) * 18, 5.8, -18 + Math.random() * 27);
+      scene.add(debris);
+      debris.userData.fall = 2 + Math.random() * 2;
+    }
+    scene.children.forEach(o => { if (o.userData.fall) { o.position.y -= o.userData.fall * dt; if (o.position.y < -1) scene.remove(o); } });
+  }
+
+  function loop() {
+    if (!renderer) return;
+    animationId = requestAnimationFrame(loop);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    update(dt); animateCollapse(dt);
+    renderer.render(scene, camera);
+  }
+
+  window.startFinal3DStage = function (options = {}) {
+    paperCount = Number(options.paperCount || 0);
+    phase = 'explore'; placed.clear(); player.x = 0; player.z = 8; player.yaw = 0; player.pitch = 0;
+    buildUI(); init3D();
+  };
+})();
