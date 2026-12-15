@@ -447,6 +447,7 @@ let traps = [];
 let symbols = [];
 
 let collectedPages = 0;
+let collectedPageHistory = [];
 let keyCollected = false;
 let symbolProgress = 0;
 
@@ -2136,6 +2137,7 @@ function checkPages() {
         ) {
             page.found = true;
             collectedPages++;
+            collectedPageHistory.push({ stage: currentStage + 1, page: pages.indexOf(page) + 1 });
 
             playPageSound();
             updateHUD();
@@ -2911,13 +2913,16 @@ function completeStage() {
             `ENTER CHAPTER ${currentStage + 2}`;
     } else {
         transitionPending = false;
-
-        menuTitle.textContent = "THE END";
-
-        menuText.textContent =
-            "You escaped the Heart of Darkness. The whispers have finally stopped... for now.";
-
-        startButton.textContent = "PLAY AGAIN";
+        menu.classList.add("hidden");
+        pauseButton.style.display = "none";
+        if (typeof window.startFinal3DStage === "function") {
+            window.startFinal3DStage({ paperCount: collectedPageHistory.length });
+        } else {
+            menu.classList.remove("hidden");
+            menuTitle.textContent = "CHAPTER 6 UNAVAILABLE";
+            menuText.textContent = "The 3D final chapter could not load. Check the Three.js and final-stage.js scripts.";
+            startButton.textContent = "RETURN TO MENU";
+        }
     }
 }
 
@@ -3083,6 +3088,8 @@ function beginNextStage() {
 
 startButton.addEventListener("click", () => {
     initAudio();
+
+    if (!transitionPending && currentStage === 0) collectedPageHistory = [];
 
     if (transitionPending) {
         beginNextStage();
