@@ -7,67 +7,39 @@
   <title>The Whispering Hall</title>
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
   <main id="game">
-
     <header id="hud">
       <div class="game-logo">THE WHISPERING HALL</div>
-
-      <div id="pages">
-        PAGES <span>0 / 3</span>
-      </div>
-
+      <div id="pages">PAGES <span>0 / 3</span></div>
       <div id="status">FIND THE LOST PAGES</div>
     </header>
 
     <section id="game-area">
-
-      <canvas id="gameCanvas" width="800" height="520">
-        Your browser does not support Canvas.
-      </canvas>
-
+      <canvas id="gameCanvas" width="800" height="520">Your browser does not support Canvas.</canvas>
       <div id="menu">
         <div class="menu-content">
-
           <div class="eyebrow">AN UNKNOWN PRESENCE</div>
-
-          <h1 id="menuTitle">
-            THE WHISPERING<br>HALL
-          </h1>
-
+          <h1 id="menuTitle">THE WHISPERING<br>HALL</h1>
           <div class="red-line"></div>
-
-          <p id="menuText">
-            Five places. Five mysteries.
-            Find the way out before the darkness finds you.
-          </p>
-
-          <button id="startButton">
-            ENTER THE HOUSE
-          </button>
-
-          <p class="controls">
-            W A S D OR ARROW KEYS TO MOVE
-            <br>
-            PRESS E NEAR SYMBOLS TO ACTIVATE THEM
-          </p>
-
+          <p id="menuText">Five places. Five mysteries. Find the way out before the darkness finds you.</p>
+          <button id="startButton">ENTER THE HOUSE</button>
+          <p class="controls">W A S D OR ARROW KEYS TO MOVE<br>PRESS E NEAR SYMBOLS TO ACTIVATE THEM</p>
         </div>
       </div>
-
     </section>
 
     <footer id="footer">
-      <span id="chapterLabel">
-        CHAPTER 01 — THE ABANDONED MANSION
-      </span>
-
+      <span id="chapterLabel">CHAPTER 01 — THE ABANDONED MANSION</span>
       <span>DON'T TRUST THE DARKNESS</span>
     </footer>
-
   </main>
 
+  <!-- The final chapter is a separate full-screen 3D scene. -->
+  <section id="final3DStage" aria-label="Chapter 6: The Final Truth"></section>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
   <script src="game.js"></script>
+  <script src="final-stage.js"></script>
 </body>
 </html>
