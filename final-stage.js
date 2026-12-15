@@ -18,6 +18,9 @@
   let placed = new Set();
   let paperCount = 0;
   let monster, exitDoor, desk, portrait, overlay, prompt, hint, crosshair;
+  let monsterParts = {};
+  let mazeWalls = [];
+  let mazeBuilt = false;
   let collapseTime = 0;
   let lastTime = 0;
   let touchLook = null;
@@ -219,43 +222,148 @@
 
   function createMonster() {
     monster = new THREE.Group();
+    const shadow = material('#08070b', 0.98, 0.02);
+    const skin = material('#21171f', 0.92, 0.02);
+    const bone = material('#34252b', 0.9, 0.02);
 
-    // Tall shadow-like body made from a cylinder and rounded primitive shapes.
-    const torso = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.38, 0.58, 1.65, 12),
-      material('#09080d')
-    );
-    torso.position.y = 1.45;
-    monster.add(torso);
+    // A tall, distorted humanoid silhouette rather than a chess-piece shape.
+    const robe = new THREE.Mesh(new THREE.ConeGeometry(0.88, 2.25, 14, 1, false), shadow);
+    robe.position.y = 1.12;
+    robe.scale.z = 0.78;
+    monster.add(robe);
 
-    const shoulders = new THREE.Mesh(
-      new THREE.SphereGeometry(0.58, 12, 10),
-      material('#09080d')
-    );
-    shoulders.position.y = 2.05;
-    shoulders.scale.set(1, 0.55, 0.75);
-    monster.add(shoulders);
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.67, 16, 12), shadow);
+    chest.position.set(0, 2.05, 0);
+    chest.scale.set(1.08, 0.82, 0.72);
+    monster.add(chest);
 
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.62, 16, 12),
-      material('#17121a')
-    );
-    head.position.y = 2.65;
-    monster.add(head);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 0.48, 10), skin);
+    neck.position.y = 2.55;
+    monster.add(neck);
 
-    const eyesMat = new THREE.MeshBasicMaterial({ color: '#a82b3c' });
-    for (const x of [-0.22, 0.22]) {
-      const eye = new THREE.Mesh(
-        new THREE.SphereGeometry(0.075, 8, 8),
-        eyesMat
-      );
-      eye.position.set(x, 2.72, -0.55);
-      monster.add(eye);
+    const headGroup = new THREE.Group();
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 18, 14), skin);
+    head.scale.set(0.78, 1.28, 0.82);
+    head.position.y = 2.98;
+    headGroup.add(head);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.13, 0.16), shadow);
+    brow.position.set(0, 3.12, -0.34);
+    headGroup.add(brow);
+    const eyesMat = new THREE.MeshBasicMaterial({ color: '#c52d42' });
+    for (const x of [-0.17, 0.17]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), eyesMat);
+      eye.position.set(x, 3.02, -0.365);
+      headGroup.add(eye);
     }
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.035), bone);
+    mouth.position.set(0, 2.76, -0.37);
+    headGroup.add(mouth);
+    // Uneven strands make the head silhouette less geometric.
+    for (let i = 0; i < 7; i++) {
+      const strand = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.48 + (i % 3) * 0.12, 5), shadow);
+      strand.position.set(-0.34 + i * 0.11, 3.39 - (i % 2) * 0.08, 0.02);
+      strand.rotation.z = (i - 3) * 0.13;
+      headGroup.add(strand);
+    }
+    monster.add(headGroup);
+    monsterParts.head = headGroup;
 
+    function makeArm(side) {
+      const group = new THREE.Group();
+      group.position.set(side * 0.62, 2.28, 0);
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 0.9, 9), shadow);
+      upper.position.y = -0.42;
+      upper.rotation.z = side * -0.12;
+      group.add(upper);
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.17, 9, 8), skin);
+      elbow.position.y = -0.88;
+      group.add(elbow);
+      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.16, 0.82, 9), shadow);
+      fore.position.set(side * -0.06, -1.28, -0.02);
+      fore.rotation.z = side * 0.12;
+      group.add(fore);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), skin);
+      hand.position.set(side * -0.1, -1.73, -0.03);
+      group.add(hand);
+      for (let f = 0; f < 3; f++) {
+        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.34, 6), skin);
+        finger.position.set(side * (-0.22 + f * 0.12), -1.98, -0.08);
+        finger.rotation.z = side * -0.12;
+        group.add(finger);
+      }
+      monster.add(group);
+      return group;
+    }
+    monsterParts.leftArm = makeArm(-1);
+    monsterParts.rightArm = makeArm(1);
+
+    function makeLeg(side) {
+      const group = new THREE.Group();
+      group.position.set(side * 0.31, 0.48, 0.02);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.72, 9), shadow);
+      thigh.position.y = -0.32;
+      group.add(thigh);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.72, 9), shadow);
+      shin.position.y = -0.91;
+      group.add(shin);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.52), skin);
+      foot.position.set(0, -1.28, -0.16);
+      group.add(foot);
+      monster.add(group);
+      return group;
+    }
+    monsterParts.leftLeg = makeLeg(-1);
+    monsterParts.rightLeg = makeLeg(1);
+
+    monster.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
     monster.position.set(0, 0, -17);
     monster.visible = false;
     scene.add(monster);
+  }
+
+  function addMazeWall(x, z, width, depth) {
+    const wall = box(width, 4.8, depth, x, 2.35, z, material('#211a22', 0.94, 0.02));
+    // Add stone-colored vertical edges and a faint upper trim.
+    box(0.12, 4.65, 0.12, x - width / 2 + 0.08, 2.35, z, material('#554149', 0.82, 0.08));
+    box(0.12, 4.65, 0.12, x + width / 2 - 0.08, 2.35, z, material('#554149', 0.82, 0.08));
+    mazeWalls.push({ minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 });
+    return wall;
+  }
+
+  function addMaze() {
+    if (mazeBuilt) return;
+    mazeBuilt = true;
+    mazeWalls = [];
+    const wallDepth = 0.42;
+    // Three staggered barriers form a broad zig-zag route from the desk to the exit.
+    // Each opening is deliberately offset, so the player must change direction.
+    const barriers = [
+      { z: -8.2, gapA: -6.4, gapB: -3.2 },
+      { z: -12.1, gapA: 3.0, gapB: 6.2 },
+      { z: -16.0, gapA: -1.7, gapB: 1.7 }
+    ];
+    barriers.forEach(row => {
+      const leftWidth = row.gapA - (-10.9);
+      const rightWidth = 10.9 - row.gapB;
+      if (leftWidth > 0.2) addMazeWall((-10.9 + row.gapA) / 2, row.z, leftWidth, wallDepth);
+      if (rightWidth > 0.2) addMazeWall((row.gapB + 10.9) / 2, row.z, rightWidth, wallDepth);
+    });
+    // Short offset partitions make the passages feel like a real labyrinth, not parallel gates.
+    addMazeWall(-1.55, -10.15, 0.42, 2.9);
+    addMazeWall(1.65, -14.05, 0.42, 2.7);
+    addMazeWall(-4.8, -18.0, 4.1, 0.42);
+    addMazeWall(6.0, -9.9, 3.0, 0.42);
+
+    // Small amber lamps mark corners without revealing the entire route.
+    const lampMat = new THREE.MeshBasicMaterial({ color: '#d69a62' });
+    [[-7.6,-8.1],[7.6,-12.0],[-7.8,-16.0],[7.8,-18.5]].forEach(([x,z]) => {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), lampMat);
+      lamp.position.set(x, 3.1, z);
+      scene.add(lamp);
+      const light = new THREE.PointLight('#b56c48', 0.75, 5);
+      light.position.copy(lamp.position);
+      scene.add(light);
+    });
   }
 
   function init3D() {
@@ -352,7 +460,8 @@
 
   function beginCollapse() {
     hidePanel(); phase = 'collapse'; collapseTime = 0;
-    hint.textContent = 'THE HOUSE IS COLLAPSING · FIND THE EXIT';
+    addMaze();
+    hint.textContent = 'THE HOUSE IS COLLAPSING · FOLLOW THE LANTERNS THROUGH THE MAZE · FIND THE EXIT';
     monster.visible = true; monster.position.set(0, 0, -16.5);
     exitDoor.userData.glow.intensity = 5;
     requestLock();
@@ -371,7 +480,9 @@
     // Room boundaries and a solid collision box around the desk.
     const insideRoom = nx > -10.8 && nx < 10.8 && nz > -20.8 && nz < 10.7;
     const hitsDesk = Math.abs(nx) < 2.85 && nz < -3.45 && nz > -6.65;
-    if (insideRoom && !hitsDesk) { player.x = nx; player.z = nz; }
+    const radius = 0.34;
+    const hitsMaze = mazeWalls.some(w => nx + radius > w.minX && nx - radius < w.maxX && nz + radius > w.minZ && nz - radius < w.maxZ);
+    if (insideRoom && !hitsDesk && !hitsMaze) { player.x = nx; player.z = nz; }
     camera.position.set(player.x, 1.68, player.z);
     camera.rotation.order = 'YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch;
     const nearDesk = Math.hypot(player.x, player.z + 5) < 3.5;
@@ -384,8 +495,15 @@
       // The monster follows from behind at a steady, fair pace.
       const vx = player.x - monster.position.x, vz = player.z - monster.position.z;
       const distance = Math.hypot(vx, vz) || 1;
-      monster.position.x += (vx / distance) * 1.45 * dt;
-      monster.position.z += (vz / distance) * 1.45 * dt;
+      monster.position.x += (vx / distance) * 1.72 * dt;
+      monster.position.z += (vz / distance) * 1.72 * dt;
+      const stride = Math.sin(collapseTime * 8.5);
+      if (monsterParts.leftArm) monsterParts.leftArm.rotation.x = stride * 0.62;
+      if (monsterParts.rightArm) monsterParts.rightArm.rotation.x = -stride * 0.62;
+      if (monsterParts.leftLeg) monsterParts.leftLeg.rotation.x = -stride * 0.48;
+      if (monsterParts.rightLeg) monsterParts.rightLeg.rotation.x = stride * 0.48;
+      if (monsterParts.head) monsterParts.head.rotation.z = Math.sin(collapseTime * 2.2) * 0.055;
+      monster.position.y = Math.abs(stride) * 0.035;
       monster.lookAt(player.x, 1.2, player.z);
       if (nearExit) phase = 'escape';
       if (distance < 1.1) { showPanel('THE HOUSE REMEMBERS', 'The darkness has reached you. The final truth remains, but the escape is lost.', [{ label: 'TRY AGAIN', action: restartEscape }]); phase = 'caught'; }
@@ -428,7 +546,7 @@
 
   window.startFinal3DStage = function (options = {}) {
     paperCount = Number(options.paperCount || 0);
-    phase = 'explore'; placed.clear(); player.x = 0; player.z = 8; player.yaw = 0; player.pitch = 0;
+    phase = 'explore'; placed.clear(); mazeWalls = []; mazeBuilt = false; monsterParts = {}; player.x = 0; player.z = 8; player.yaw = 0; player.pitch = 0;
     buildUI(); init3D();
   };
 })();
