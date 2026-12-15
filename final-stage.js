@@ -179,24 +179,80 @@
     box(3.7, 4.9, 0.12, 0, 2.65, -21.38, material('#39242a'), exitDoor);
     const glow = new THREE.PointLight('#c44b57', 0, 10); glow.position.set(0, 2.5, -20.8); exitDoor.add(glow); exitDoor.userData.glow = glow;
     scene.add(exitDoor);
-    // Statues and candle-like lights.
+    // Statues and candle-like lights. Built from r128-compatible primitives.
     for (const x of [-8.5, 8.5]) {
       const pedestal = box(1.4, 1.2, 1.4, x, 0.6, -12, material('#51444a'));
-      const statue = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 1.5, 5, 8), material('#75636b'));
-      statue.position.set(x, 2.2, -12); statue.castShadow = true; scene.add(statue);
-      const light = new THREE.PointLight('#e3a875', 1.15, 8); light.position.set(x, 3.2, -12); scene.add(light);
-      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: '#ffbf79' })); flame.position.copy(light.position); scene.add(flame);
+
+      const statue = new THREE.Group();
+      const statueBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.48, 1.5, 12),
+        material('#75636b')
+      );
+      statueBody.position.y = 0.95;
+      statue.add(statueBody);
+
+      const statueHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.4, 12, 10),
+        material('#75636b')
+      );
+      statueHead.position.y = 1.85;
+      statue.add(statueHead);
+
+      statue.position.set(x, 1.2, -12);
+      statue.traverse(obj => {
+        if (obj.isMesh) obj.castShadow = true;
+      });
+      scene.add(statue);
+
+      const light = new THREE.PointLight('#e3a875', 1.15, 8);
+      light.position.set(x, 3.2, -12);
+      scene.add(light);
+
+      const flame = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 8, 8),
+        new THREE.MeshBasicMaterial({ color: '#ffbf79' })
+      );
+      flame.position.copy(light.position);
+      scene.add(flame);
     }
   }
 
   function createMonster() {
     monster = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.58, 1.45, 5, 8), material('#09080d'));
-    body.position.y = 1.45; monster.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), material('#17121a'));
-    head.position.y = 2.65; monster.add(head);
+
+    // Tall shadow-like body made from a cylinder and rounded primitive shapes.
+    const torso = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.38, 0.58, 1.65, 12),
+      material('#09080d')
+    );
+    torso.position.y = 1.45;
+    monster.add(torso);
+
+    const shoulders = new THREE.Mesh(
+      new THREE.SphereGeometry(0.58, 12, 10),
+      material('#09080d')
+    );
+    shoulders.position.y = 2.05;
+    shoulders.scale.set(1, 0.55, 0.75);
+    monster.add(shoulders);
+
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.62, 16, 12),
+      material('#17121a')
+    );
+    head.position.y = 2.65;
+    monster.add(head);
+
     const eyesMat = new THREE.MeshBasicMaterial({ color: '#a82b3c' });
-    for (const x of [-0.22, 0.22]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), eyesMat); eye.position.set(x, 2.72, -0.55); monster.add(eye); }
+    for (const x of [-0.22, 0.22]) {
+      const eye = new THREE.Mesh(
+        new THREE.SphereGeometry(0.075, 8, 8),
+        eyesMat
+      );
+      eye.position.set(x, 2.72, -0.55);
+      monster.add(eye);
+    }
+
     monster.position.set(0, 0, -17);
     monster.visible = false;
     scene.add(monster);
@@ -376,3 +432,6 @@
     buildUI(); init3D();
   };
 })();
+
+
+
