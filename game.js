@@ -1427,6 +1427,29 @@ function interactPressed() {
 // COLLISION
 // ======================================================
 
+function isCarpetAtPixel(x, y) {
+    // Carpets are floor decorations. If a map wall tile happens to sit
+    // underneath a carpet, treat that covered area as walkable floor.
+    const carpetsByStage = [
+        [
+            { x: 280, y: 205, width: 240, height: 110 },
+            { x: 340, y: 60, width: 120, height: 70 }
+        ],
+        [{ x: 250, y: 190, width: 300, height: 100 }],
+        [{ x: 300, y: 190, width: 200, height: 100 }],
+        [{ x: 260, y: 200, width: 280, height: 80 }],
+        [{ x: 240, y: 170, width: 320, height: 150 }]
+    ];
+
+    const carpets = carpetsByStage[currentStage] || [];
+    return carpets.some(carpet =>
+        x >= carpet.x + 2 &&
+        x <= carpet.x + carpet.width - 2 &&
+        y >= carpet.y + 2 &&
+        y <= carpet.y + carpet.height - 2
+    );
+}
+
 function isWallAtPixel(x, y) {
     const col = Math.floor(x / TILE);
     const row = Math.floor(y / TILE);
@@ -1438,6 +1461,7 @@ function isWallAtPixel(x, y) {
         return true;
     }
 
+    if (isCarpetAtPixel(x, y)) return false;
     return currentMap[row][col] === "#";
 }
 
@@ -1583,6 +1607,11 @@ function drawPlayer() {
         playerFrameWidth
     ) {
         const facing = getPlayerSpriteFacing();
+        // The black-haired girl has a wider hairstyle and appeared too small
+        // beside the other characters, so give only her a slightly larger draw box.
+        const characterWidth = selectedCharacter === "blackGirl" ? 40 : 34;
+        const characterHeight = selectedCharacter === "blackGirl" ? 48 : 41;
+
         drawAlignedSprite(
             playerSprite,
             playerFrameWidth,
@@ -1592,8 +1621,8 @@ function drawPlayer() {
             player.frame,
             player.x,
             player.y + 7,
-            34,
-            41,
+            characterWidth,
+            characterHeight,
             facing.flipX
         );
     } else {
