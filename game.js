@@ -1,7 +1,3 @@
-
-
-
-
 // ======================================================
 // THE WHISPERING HALL
 // FIVE CHAPTERS - PALACE EDITION
@@ -1523,7 +1519,8 @@ function drawAlignedSprite(
     x,
     y,
     width,
-    height
+    height,
+    flipX = false
 ) {
     if (!image.complete || !image.naturalWidth) return;
 
@@ -1547,17 +1544,36 @@ function drawAlignedSprite(
     const dw = b.w * scale;
     const dh = b.h * scale;
 
+    ctx.save();
+    ctx.translate(x, 0);
+    if (flipX) ctx.scale(-1, 1);
     ctx.drawImage(
         image,
         (index % 4) * fw + b.x,
         Math.floor(index / 4) * fh + b.y,
         b.w,
         b.h,
-        x - dw / 2,
+        -dw / 2,
         y - dh,
         dw,
         dh
     );
+    ctx.restore();
+}
+
+// The three new character sheets use this row order:
+// row 1 = front/down, row 2 = left profile, row 3 = back/up,
+// row 4 = another left-profile animation. They do not contain
+// a right-facing profile, so the left profile is mirrored for right.
+function getPlayerSpriteFacing() {
+    if (selectedCharacter === "original") {
+        return { row: directions[player.direction], flipX: false };
+    }
+
+    if (player.direction === "down") return { row: 0, flipX: false };
+    if (player.direction === "up") return { row: 2, flipX: false };
+    if (player.direction === "left") return { row: 1, flipX: false };
+    return { row: 1, flipX: true };
 }
 
 function drawPlayer() {
@@ -1566,17 +1582,19 @@ function drawPlayer() {
         playerSprite.naturalWidth &&
         playerFrameWidth
     ) {
+        const facing = getPlayerSpriteFacing();
         drawAlignedSprite(
             playerSprite,
             playerFrameWidth,
             playerFrameHeight,
             playerFrameBounds,
-            directions[player.direction],
+            facing.row,
             player.frame,
             player.x,
             player.y + 7,
             34,
-            41
+            41,
+            facing.flipX
         );
     } else {
         ctx.fillStyle = "#eee9df";
