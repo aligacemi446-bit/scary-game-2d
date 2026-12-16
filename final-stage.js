@@ -222,98 +222,105 @@
 
   function createMonster() {
     monster = new THREE.Group();
-    const shadow = material('#08070b', 0.98, 0.02);
-    const skin = material('#21171f', 0.92, 0.02);
-    const bone = material('#34252b', 0.9, 0.02);
+    const hide = new THREE.MeshStandardMaterial({ color: '#100b12', roughness: 0.98, metalness: 0.01 });
+    const flesh = new THREE.MeshStandardMaterial({ color: '#28121f', roughness: 0.94, metalness: 0.02 });
+    const raised = new THREE.MeshStandardMaterial({ color: '#482033', roughness: 0.9, metalness: 0.01 });
+    const bone = new THREE.MeshStandardMaterial({ color: '#72505b', roughness: 0.86 });
+    const glow = new THREE.MeshStandardMaterial({ color: '#b51f48', emissive: '#6e071f', emissiveIntensity: 2.1, roughness: 0.35 });
 
-    // A tall, distorted humanoid silhouette rather than a chess-piece shape.
-    const robe = new THREE.Mesh(new THREE.ConeGeometry(0.88, 2.25, 14, 1, false), shadow);
-    robe.position.y = 1.12;
-    robe.scale.z = 0.78;
-    monster.add(robe);
-
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.67, 16, 12), shadow);
-    chest.position.set(0, 2.05, 0);
-    chest.scale.set(1.08, 0.82, 0.72);
-    monster.add(chest);
-
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 0.48, 10), skin);
-    neck.position.y = 2.55;
-    monster.add(neck);
-
-    const headGroup = new THREE.Group();
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 18, 14), skin);
-    head.scale.set(0.78, 1.28, 0.82);
-    head.position.y = 2.98;
-    headGroup.add(head);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.13, 0.16), shadow);
-    brow.position.set(0, 3.12, -0.34);
-    headGroup.add(brow);
-    const eyesMat = new THREE.MeshBasicMaterial({ color: '#c52d42' });
-    for (const x of [-0.17, 0.17]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), eyesMat);
-      eye.position.set(x, 3.02, -0.365);
-      headGroup.add(eye);
+    function ellipsoid(parent, x, y, z, sx, sy, sz, mat, rz = 0) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), mat);
+      m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.z = rz;
+      parent.add(m); return m;
     }
-    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.035), bone);
-    mouth.position.set(0, 2.76, -0.37);
-    headGroup.add(mouth);
-    // Uneven strands make the head silhouette less geometric.
+    function spike(parent, x, y, z, height, radius, mat, tilt = 0) {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 6), mat);
+      m.position.set(x, y, z); m.rotation.z = tilt; parent.add(m); return m;
+    }
+    function limb(parent, a, b, radiusA, radiusB, mat) {
+      const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+      const dir = new THREE.Vector3().subVectors(vb, va);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusB, radiusA, dir.length(), 8), mat);
+      mesh.position.copy(va).add(vb).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      parent.add(mesh); return mesh;
+    }
+
+    // Hunched, narrow torso: the creature leans forward like the sprite-sheet silhouette.
+    const torso = ellipsoid(monster, 0, 1.83, 0.02, 0.48, 0.82, 0.34, hide, -0.18);
+    const ribcage = ellipsoid(monster, 0, 2.18, 0.12, 0.53, 0.48, 0.39, flesh, -0.2);
+    ellipsoid(monster, 0, 1.45, -0.03, 0.36, 0.46, 0.29, hide, 0.12);
+    // Thin, exposed-looking ribs and dark crimson ridges.
+    for (let i = 0; i < 4; i++) {
+      const y = 2.23 - i * 0.19;
+      for (const side of [-1, 1]) {
+        const rib = ellipsoid(monster, side * (0.27 - i * 0.025), y, 0.31, 0.22, 0.055, 0.055, raised, side * -0.28);
+        rib.rotation.y = side * 0.12;
+      }
+    }
+    // Small skull-like head buried between the shoulders, facing +Z.
+    const headGroup = new THREE.Group(); headGroup.position.set(0, 2.76, 0.17);
+    ellipsoid(headGroup, 0, 0, 0.02, 0.29, 0.35, 0.3, flesh, -0.12);
+    ellipsoid(headGroup, 0, -0.16, 0.24, 0.22, 0.16, 0.16, hide, 0.08);
+    for (const side of [-1, 1]) {
+      ellipsoid(headGroup, side * 0.115, 0.02, 0.285, 0.045, 0.04, 0.035, glow);
+      spike(headGroup, side * 0.2, 0.29, -0.02, 0.48, 0.095, hide, side * 0.38);
+      spike(headGroup, side * 0.28, -0.02, 0.23, 0.24, 0.045, bone, side * -0.5);
+    }
+    // A ragged crown of tendrils, not a smooth human head.
     for (let i = 0; i < 7; i++) {
-      const strand = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.48 + (i % 3) * 0.12, 5), shadow);
-      strand.position.set(-0.34 + i * 0.11, 3.39 - (i % 2) * 0.08, 0.02);
-      strand.rotation.z = (i - 3) * 0.13;
-      headGroup.add(strand);
+      const side = (i - 3) / 3;
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.045, 0.48 + (i % 3) * 0.13, 5), raised);
+      t.position.set(side * 0.19, 0.42 + (i % 2) * 0.05, -0.02);
+      t.rotation.z = -side * 0.62; t.rotation.x = (i % 2 ? -1 : 1) * 0.35;
+      headGroup.add(t);
     }
-    monster.add(headGroup);
-    monsterParts.head = headGroup;
+    monster.add(headGroup); monsterParts.head = headGroup;
 
     function makeArm(side) {
-      const group = new THREE.Group();
-      group.position.set(side * 0.62, 2.28, 0);
-      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 0.9, 9), shadow);
-      upper.position.y = -0.42;
-      upper.rotation.z = side * -0.12;
-      group.add(upper);
-      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.17, 9, 8), skin);
-      elbow.position.y = -0.88;
-      group.add(elbow);
-      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.16, 0.82, 9), shadow);
-      fore.position.set(side * -0.06, -1.28, -0.02);
-      fore.rotation.z = side * 0.12;
-      group.add(fore);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), skin);
-      hand.position.set(side * -0.1, -1.73, -0.03);
-      group.add(hand);
+      const pivot = new THREE.Group(); pivot.position.set(side * 0.43, 2.35, 0.08);
+      // Very long arms hang almost to the knees, with bent elbows.
+      limb(pivot, [0, 0, 0], [side * 0.12, -0.73, 0.12], 0.18, 0.125, flesh);
+      ellipsoid(pivot, side * 0.12, -0.73, 0.12, 0.14, 0.15, 0.14, raised);
+      limb(pivot, [side * 0.12, -0.73, 0.12], [side * 0.02, -1.48, 0.34], 0.12, 0.075, hide);
+      ellipsoid(pivot, side * 0.02, -1.48, 0.34, 0.13, 0.16, 0.13, flesh);
+      // Three long hooked fingers.
       for (let f = 0; f < 3; f++) {
-        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.34, 6), skin);
-        finger.position.set(side * (-0.22 + f * 0.12), -1.98, -0.08);
-        finger.rotation.z = side * -0.12;
-        group.add(finger);
+        const spread = (f - 1) * 0.105;
+        limb(pivot, [side * 0.02 + spread, -1.53, 0.38], [side * 0.02 + spread * 1.7, -1.82, 0.48], 0.045, 0.018, bone);
+        spike(pivot, side * 0.02 + spread * 1.7, -1.91, 0.49, 0.17, 0.028, hide, side * 0.18);
       }
-      monster.add(group);
-      return group;
+      // Elbow thorn.
+      spike(pivot, side * 0.2, -0.67, 0.04, 0.38, 0.075, hide, side * -0.7);
+      monster.add(pivot); return pivot;
     }
     monsterParts.leftArm = makeArm(-1);
     monsterParts.rightArm = makeArm(1);
 
     function makeLeg(side) {
-      const group = new THREE.Group();
-      group.position.set(side * 0.31, 0.48, 0.02);
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.72, 9), shadow);
-      thigh.position.y = -0.32;
-      group.add(thigh);
-      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.72, 9), shadow);
-      shin.position.y = -0.91;
-      group.add(shin);
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.52), skin);
-      foot.position.set(0, -1.28, -0.16);
-      group.add(foot);
-      monster.add(group);
-      return group;
+      const pivot = new THREE.Group(); pivot.position.set(side * 0.22, 1.05, -0.02);
+      limb(pivot, [0, 0, 0], [side * 0.05, -0.48, 0.02], 0.19, 0.13, flesh);
+      ellipsoid(pivot, side * 0.05, -0.49, 0.02, 0.14, 0.14, 0.14, raised);
+      limb(pivot, [side * 0.05, -0.49, 0.02], [side * 0.02, -1.02, 0.2], 0.12, 0.07, hide);
+      ellipsoid(pivot, side * 0.02, -1.05, 0.27, 0.11, 0.09, 0.25, flesh);
+      for (let toe = -1; toe <= 1; toe++) {
+        limb(pivot, [side * 0.02 + toe * 0.055, -1.06, 0.37], [side * 0.02 + toe * 0.07, -1.12, 0.57], 0.045, 0.012, bone);
+      }
+      spike(pivot, side * 0.17, -0.24, -0.02, 0.28, 0.055, hide, side * 0.7);
+      monster.add(pivot); return pivot;
     }
     monsterParts.leftLeg = makeLeg(-1);
     monsterParts.rightLeg = makeLeg(1);
+
+    // Ragged back spines and hanging flesh strips create the asymmetric silhouette.
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 ? 1 : -1;
+      spike(monster, side * (0.27 + (i % 3) * 0.035), 2.38 - i * 0.22, -0.25, 0.38 + (i % 2) * 0.16, 0.07, hide, side * 0.72);
+    }
+    for (let i = 0; i < 4; i++) {
+      const strip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.72 + (i % 2) * 0.25, 5), hide);
+      strip.position.set((i - 1.5) * 0.19, 1.12, -0.16); strip.rotation.z = (i - 1.5) * 0.12; monster.add(strip);
+    }
 
     monster.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
     monster.position.set(0, 0, -17);
